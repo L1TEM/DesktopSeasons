@@ -1,0 +1,8 @@
+<Window x:Class="DesktopSeasons.LeavesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" ResizeMode="NoResize" ShowActivated="True"
+        AllowsTransparency="True" Background="Transparent" Topmost="True"
+        ShowInTaskbar="False" IsHitTestVisible="False">
+    <Canvas x:Name="LeavesCanvas" Background="Transparent" IsHitTestVisible="False" />
+</Window>
