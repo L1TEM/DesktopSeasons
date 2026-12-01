@@ -765,7 +765,7 @@
                                     Foreground="White"
                                     Click="Navigate_Click"/>
 
-                            <Button Content="✨    Эффекты"
+                            <Button Content="✨    Оформление"
                                     Tag="1"
                                     Style="{StaticResource NavigationButton}"
                                     Click="Navigate_Click"/>
@@ -980,14 +980,47 @@
 
                         </TabItem>
 
-                        <!-- 1: Эффекты -->
+                        <!-- 1: Оформление -->
                         <TabItem>
 
-                            <Grid Margin="26" Style="{StaticResource PageFadeStyle}">
-
+                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          CanContentScroll="False"
+                                          Padding="0,0,8,8"
+                                          Margin="26">
+                                <ScrollViewer.Resources>
+                                    <Style TargetType="ScrollBar">
+                                        <Setter Property="Width" Value="8"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="Margin" Value="3,2,0,2"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ScrollBar">
+                                                    <Grid Background="Transparent">
+                                                        <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" IsDirectionReversed="True" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value}" ViewportSize="{TemplateBinding ViewportSize}">
+                                                            <Track.Thumb>
+                                                                <Thumb>
+                                                                    <Thumb.Template>
+                                                                        <ControlTemplate TargetType="Thumb">
+                                                                            <Border x:Name="ThumbBorder" Background="#46536A" CornerRadius="4" Margin="1"/>
+                                                                            <ControlTemplate.Triggers>
+                                                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ThumbBorder" Property="Background" Value="#7184A5"/></Trigger>
+                                                                                <Trigger Property="IsDragging" Value="True"><Setter TargetName="ThumbBorder" Property="Background" Value="#8B9DC0"/></Trigger>
+                                                                            </ControlTemplate.Triggers>
+                                                                        </ControlTemplate>
+                                                                    </Thumb.Template>
+                                                                </Thumb>
+                                                            </Track.Thumb>
+                                                        </Track>
+                                                    </Grid>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ScrollViewer.Resources>
                                 <StackPanel>
 
-                                    <TextBlock Text="Эффекты"
+                                    <TextBlock Text="Оформление"
                                                Foreground="{StaticResource TextBrush}"
                                                FontSize="25"
                                                FontWeight="Bold"/>
@@ -1082,9 +1115,60 @@
 
                                     </Button>
 
+                                    <!-- Курсор: в разработке -->
+                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14" Padding="18">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <Border Width="42" Height="42" Background="#354968" CornerRadius="13" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                <TextBlock Text="↖" FontSize="23" Foreground="#B8C8E5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="Курсор" Foreground="{StaticResource TextBrush}" FontSize="15" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Настройка внешнего вида курсора" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                            <Border Grid.Column="2" Background="#30394B" CornerRadius="8" Padding="9,5" VerticalAlignment="Center">
+                                                <TextBlock Text="В разработке" Foreground="#9BAAC2" FontSize="10"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Windows дизайн: в разработке -->
+                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14" Padding="18">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <Border Width="42" Height="42" Background="#354968" CornerRadius="13" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                <TextBlock Text="▣" FontSize="21" Foreground="#B8C8E5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="Windows дизайн" Foreground="{StaticResource TextBrush}" FontSize="15" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Дополнительное оформление Windows" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                            <Border Grid.Column="2" Background="#30394B" CornerRadius="8" Padding="9,5" VerticalAlignment="Center">
+                                                <TextBlock Text="В разработке" Foreground="#9BAAC2" FontSize="10"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Дополнительно: в разработке -->
+                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,4" Padding="18">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <Border Width="42" Height="42" Background="#354968" CornerRadius="13" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                <TextBlock Text="⋯" FontSize="24" Foreground="#B8C8E5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="Дополнительно" Foreground="{StaticResource TextBrush}" FontSize="15" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Другие функции и настройки" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                            <Border Grid.Column="2" Background="#30394B" CornerRadius="8" Padding="9,5" VerticalAlignment="Center">
+                                                <TextBlock Text="В разработке" Foreground="#9BAAC2" FontSize="10"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+
                                 </StackPanel>
 
-                            </Grid>
+                            </ScrollViewer>
 
                         </TabItem>
 
@@ -1296,7 +1380,7 @@
                                     </Style>
                                 </ScrollViewer.Resources>
                                 <StackPanel Margin="26,26,18,26">
-                                    <TextBlock Text="Эффекты" Foreground="{StaticResource TextBrush}" FontSize="25" FontWeight="Bold"/>
+                                    <TextBlock Text="Атмосфера" Foreground="{StaticResource TextBrush}" FontSize="25" FontWeight="Bold"/>
                                     <TextBlock Text="Выбери эффект для рабочего стола" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,7,0,22"/>
                                     <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12" Padding="18,18,18,16">
                                         <Grid>
