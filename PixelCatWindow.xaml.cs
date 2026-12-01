@@ -28,6 +28,21 @@ public partial class PixelCatWindow : Window
     private bool right = true;
     private double jumpHeight;
     private double jumpSpeed;
+    private bool paused;
+    private bool lowResourceMode;
+
+    public bool LowResourceMode
+    {
+        get => lowResourceMode;
+        set { lowResourceMode = value; timer.Interval = TimeSpan.FromMilliseconds(value ? 60 : 35); }
+    }
+
+    public void SetPaused(bool value)
+    {
+        paused = value;
+        if (paused) timer.Stop();
+        else if (IsLoaded && !timer.IsEnabled) timer.Start();
+    }
 
     private enum State { Walk, Pause, Jump, Shake, PlayPaw, Sit, Groom, Lie }
 
@@ -57,8 +72,26 @@ public partial class PixelCatWindow : Window
                 System.IO.Path.Combine(currentDir, "Assets", "PixelCat.png"),
             };
             string? spritePath = null;
+            // Prefer the packaged WPF resource so the sprite works in published builds.
+            try
+            {
+                var packaged = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/PixelCat.png"));
+                if (packaged != null)
+                {
+                    var bitmap = new BitmapImage();
+                    bitmap.BeginInit();
+                    bitmap.StreamSource = packaged.Stream;
+                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                    bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+                    bitmap.EndInit();
+                    bitmap.Freeze();
+                    catImage.Source = bitmap;
+                }
+            }
+            catch { }
             foreach (string candidate in candidates)
             {
+                if (catImage.Source != null) break;
                 if (System.IO.File.Exists(candidate)) { spritePath = candidate; break; }
             }
             // Walk parent folders from the output directory to find a project-root asset.
@@ -112,7 +145,7 @@ public partial class PixelCatWindow : Window
             SetClickThrough();
             Render();
             timer.Tick += Tick;
-            timer.Start();
+            if (!paused) timer.Start();
         };
         Closed += (_, _) => timer.Stop();
     }
@@ -129,6 +162,7 @@ public partial class PixelCatWindow : Window
 
     private void Tick(object? sender, EventArgs e)
     {
+        if (paused) return;
         try
         {
         ticks++;

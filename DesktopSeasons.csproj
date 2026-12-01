@@ -1,20 +1,15 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
-
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-
     <ApplicationIcon>Assets\DesktopSeasons.ico</ApplicationIcon>
   </PropertyGroup>
-
   <ItemGroup>
     <Resource Include="Assets\DesktopSeasons.ico" />
+    <Resource Include="Assets\PixelCat.png" />
   </ItemGroup>
-
 </Project>

@@ -7,45 +7,49 @@ namespace DesktopSeasons;
 public class AppSettings
 {
     public int Intensity { get; set; } = 80;
-
     public double Speed { get; set; } = 1.0;
+    public bool SnowEnabled { get; set; } = true; // legacy compatibility
+    public bool AutoStart { get; set; }
+    public int TargetFps { get; set; } = 60;
+    public bool LowResourceMode { get; set; }
+    public bool SnowPaused { get; set; }
 
-    public bool SnowEnabled { get; set; } = true;
-
-    public bool AutoStart { get; set; } = false;
-
-    public int TargetFps { get; set; } = 30;
-
-    public bool LowResourceMode { get; set; } = false;
-
-    public bool SnowPaused { get; set; } = false;
+    public string ActiveWeather { get; set; } = "Snow";
+    public bool WeatherEnabled { get; set; } = false;
+    public bool CatEnabled { get; set; }
+    public int SnowStyle { get; set; }
+    public int RainStyle { get; set; }
+    public int LeavesStyle { get; set; }
+    public int SakuraStyle { get; set; }
 }
 
 public static class SettingsManager
 {
-    private static readonly string FolderPath =
-        Path.Combine(
-            Environment.GetFolderPath(
-                Environment.SpecialFolder.ApplicationData),
-            "DesktopSeasons");
-
-    private static readonly string FilePath =
-        Path.Combine(FolderPath, "settings.json");
+    private static readonly string FolderPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DesktopSeasons");
+    private static readonly string FilePath = Path.Combine(FolderPath, "settings.json");
 
     public static AppSettings Load()
     {
         try
         {
-            if (!File.Exists(FilePath))
-                return new AppSettings();
-
-            string json = File.ReadAllText(FilePath);
-
-            return JsonSerializer.Deserialize<AppSettings>(json)
-                   ?? new AppSettings();
+            if (!File.Exists(FilePath)) return new AppSettings();
+            var loaded = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
+            loaded.Intensity = Math.Clamp(loaded.Intensity, 0, 300);
+            loaded.Speed = double.IsFinite(loaded.Speed) ? Math.Clamp(loaded.Speed, 0.3, 3.0) : 1.0;
+            loaded.TargetFps = loaded.TargetFps is 30 or 60 or 120 ? loaded.TargetFps : 60;
+            loaded.SnowStyle = Math.Clamp(loaded.SnowStyle, 0, 2);
+            loaded.RainStyle = Math.Clamp(loaded.RainStyle, 0, 2);
+            loaded.LeavesStyle = Math.Clamp(loaded.LeavesStyle, 0, 2);
+            loaded.SakuraStyle = Math.Clamp(loaded.SakuraStyle, 0, 2);
+            if (loaded.ActiveWeather is not ("Snow" or "Rain" or "Leaves" or "Sakura"))
+                loaded.ActiveWeather = "Snow";
+            return loaded;
         }
         catch
         {
+            // Preserve a damaged settings file for manual recovery.
+            try { if (File.Exists(FilePath)) File.Copy(FilePath, FilePath + ".corrupt", true); } catch { }
             return new AppSettings();
         }
     }
@@ -55,19 +59,16 @@ public static class SettingsManager
         try
         {
             Directory.CreateDirectory(FolderPath);
-
-            string json = JsonSerializer.Serialize(
-                settings,
-                new JsonSerializerOptions
-                {
-                    WriteIndented = true
-                });
-
-            File.WriteAllText(FilePath, json);
+            string tempPath = FilePath + ".tmp";
+            string json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(tempPath, json);
+            if (File.Exists(FilePath)) File.Replace(tempPath, FilePath, null);
+            else File.Move(tempPath, FilePath);
         }
         catch
         {
-            // Ошибка сохранения не должна закрывать приложение
+            // Settings failures must not terminate the app.
+            try { if (File.Exists(FilePath + ".tmp")) File.Delete(FilePath + ".tmp"); } catch { }
         }
     }
 }

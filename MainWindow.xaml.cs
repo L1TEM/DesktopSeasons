@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
+using System.Threading.Tasks;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
@@ -55,6 +56,11 @@ public partial class MainWindow : Window
         LowResourceCheckBox.IsChecked = settings.LowResourceMode;
         PauseSnowCheckBox.IsChecked = settings.SnowPaused;
 
+        selectedSnowStyle = settings.SnowStyle;
+        selectedRainStyle = settings.RainStyle;
+        selectedLeavesStyle = settings.LeavesStyle;
+        selectedSakuraStyle = settings.SakuraStyle;
+        selectedEffect = settings.ActiveWeather;
         AutoStartCheckBox.IsChecked = IsAutoStartEnabled();
 
         loadingSettings = false;
@@ -67,10 +73,29 @@ public partial class MainWindow : Window
 
         InitializeTray();
 
-        if (settings.SnowEnabled)
-            StartSnow();
-
+        Loaded += RestoreEffectsOnStartup;
         UpdateInterface();
+    }
+
+    private async void RestoreEffectsOnStartup(object sender, RoutedEventArgs e)
+    {
+        Loaded -= RestoreEffectsOnStartup;
+        if (settings.WeatherEnabled || settings.SnowEnabled)
+        {
+            switch (settings.ActiveWeather)
+            {
+                case "Rain": StartRain(); break;
+                case "Leaves": StartLeaves(); break;
+                case "Sakura": StartSakura(); break;
+                default: StartSnow(); break;
+            }
+            await Task.Delay(400);
+        }
+        if (settings.CatEnabled)
+        {
+            StartCat();
+            catWindow?.SetPaused(settings.SnowPaused);
+        }
     }
 
     private void ProjectLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
@@ -208,6 +233,8 @@ public partial class MainWindow : Window
 
         selectedEffect = "Snow";
         settings.SnowEnabled = true;
+        settings.WeatherEnabled = true;
+        settings.ActiveWeather = "Snow";
         SaveSettings();
         UpdateInterface();
     }
@@ -244,6 +271,8 @@ public partial class MainWindow : Window
 
         selectedEffect = "Rain";
         settings.SnowEnabled = true;
+        settings.WeatherEnabled = true;
+        settings.ActiveWeather = "Rain";
         SaveSettings();
         UpdateInterface();
     }
@@ -256,7 +285,9 @@ public partial class MainWindow : Window
         ApplyPerformanceSettings();
         leavesWindow.Show();
         selectedEffect = "Leaves";
-        settings.SnowEnabled = false;
+        settings.SnowEnabled = true;
+        settings.WeatherEnabled = true;
+        settings.ActiveWeather = "Leaves";
         SaveSettings();
         UpdateInterface();
     }
@@ -269,7 +300,9 @@ public partial class MainWindow : Window
         ApplyPerformanceSettings();
         sakuraWindow.Show();
         selectedEffect = "Sakura";
-        settings.SnowEnabled = false;
+        settings.SnowEnabled = true;
+        settings.WeatherEnabled = true;
+        settings.ActiveWeather = "Sakura";
         SaveSettings();
         UpdateInterface();
     }
@@ -277,12 +310,16 @@ public partial class MainWindow : Window
     private void CloseLeavesImmediately() { if (leavesWindow == null) return; leavesWindow.Close(); leavesWindow = null; }
     private void CloseSakuraImmediately() { if (sakuraWindow == null) return; sakuraWindow.Close(); sakuraWindow = null; }
     private void CloseCatImmediately() { if (catWindow == null) return; catWindow.Close(); catWindow = null; }
-    private void StopCat() { CloseCatImmediately(); UpdateInterface(); }
+    private void StopCat() { CloseCatImmediately(); settings.CatEnabled = false; SaveSettings(); UpdateInterface(); }
     private void StartCat()
     {
         if (catWindow != null || snowTransition) return;
         catWindow = new PixelCatWindow();
+        catWindow.LowResourceMode = settings.LowResourceMode;
+        catWindow.SetPaused(settings.SnowPaused);
         catWindow.Show();
+        settings.CatEnabled = true;
+        SaveSettings();
         UpdateInterface();
     }
     private void CatToggle_Checked(object sender, RoutedEventArgs e)
@@ -296,8 +333,8 @@ public partial class MainWindow : Window
         if (catWindow != null) StopCat();
     }
 
-    private void StopLeaves() { CloseLeavesImmediately(); settings.SnowEnabled = false; SaveSettings(); UpdateInterface(); }
-    private void StopSakura() { CloseSakuraImmediately(); settings.SnowEnabled = false; SaveSettings(); UpdateInterface(); }
+    private void StopLeaves() { CloseLeavesImmediately(); settings.WeatherEnabled = false; settings.SnowEnabled = false; SaveSettings(); UpdateInterface(); }
+    private void StopSakura() { CloseSakuraImmediately(); settings.WeatherEnabled = false; settings.SnowEnabled = false; SaveSettings(); UpdateInterface(); }
 
     private void LeavesToggle_Checked(object sender, RoutedEventArgs e)
     {
@@ -370,6 +407,7 @@ public partial class MainWindow : Window
 
                 snowTransition = false;
                 settings.SnowEnabled = false;
+                settings.WeatherEnabled = false;
                 SaveSettings();
                 UpdateInterface();
             };
@@ -380,6 +418,7 @@ public partial class MainWindow : Window
         if (allowExit)
         {
             settings.SnowEnabled = false;
+            settings.WeatherEnabled = false;
             SaveSettings();
             UpdateInterface();
         }
@@ -417,6 +456,7 @@ public partial class MainWindow : Window
 
                 snowTransition = false;
                 settings.SnowEnabled = false;
+                settings.WeatherEnabled = false;
                 SaveSettings();
                 UpdateInterface();
             };
@@ -427,6 +467,7 @@ public partial class MainWindow : Window
         if (allowExit)
         {
             settings.SnowEnabled = false;
+            settings.WeatherEnabled = false;
             SaveSettings();
             UpdateInterface();
         }
@@ -464,6 +505,7 @@ public partial class MainWindow : Window
             return;
 
         selectedEffect = effect;
+        settings.ActiveWeather = effect;
 
         if (IsEffectActive)
         {
@@ -477,6 +519,7 @@ public partial class MainWindow : Window
             StartSelectedEffect();
         }
 
+        SaveSettings();
         UpdateInterface();
     }
 
@@ -534,6 +577,8 @@ public partial class MainWindow : Window
         if (sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out int style))
         {
             selectedSnowStyle = Math.Clamp(style, 0, 2);
+            settings.SnowStyle = selectedSnowStyle;
+            SaveSettings();
             if (snowWindow != null)
                 snowWindow.SnowStyle = selectedSnowStyle;
             UpdateStyleChoiceVisuals();
@@ -545,6 +590,8 @@ public partial class MainWindow : Window
         if (sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out int style))
         {
             selectedRainStyle = Math.Clamp(style, 0, 2);
+            settings.RainStyle = selectedRainStyle;
+            SaveSettings();
             if (rainWindow != null)
                 rainWindow.RainStyle = selectedRainStyle;
             UpdateStyleChoiceVisuals();
@@ -556,6 +603,8 @@ public partial class MainWindow : Window
         if (sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out int style))
         {
             selectedLeavesStyle = Math.Clamp(style, 0, 2);
+            settings.LeavesStyle = selectedLeavesStyle;
+            SaveSettings();
             if (leavesWindow != null) leavesWindow.LeavesStyle = selectedLeavesStyle;
             UpdateStyleChoiceVisuals();
         }
@@ -566,6 +615,8 @@ public partial class MainWindow : Window
         if (sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out int style))
         {
             selectedSakuraStyle = Math.Clamp(style, 0, 2);
+            settings.SakuraStyle = selectedSakuraStyle;
+            SaveSettings();
             if (sakuraWindow != null) sakuraWindow.SakuraStyle = selectedSakuraStyle;
             UpdateStyleChoiceVisuals();
         }
@@ -653,28 +704,33 @@ public partial class MainWindow : Window
     {
         if (snowWindow != null)
         {
-            snowWindow.TargetFps = 60;
+            snowWindow.TargetFps = settings.TargetFps;
             snowWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
             snowWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
         }
 
         if (rainWindow != null)
         {
-            rainWindow.TargetFps = 60;
+            rainWindow.TargetFps = settings.TargetFps;
             rainWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
             rainWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
         }
         if (leavesWindow != null)
         {
-            leavesWindow.TargetFps = 60;
+            leavesWindow.TargetFps = settings.TargetFps;
             leavesWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
             leavesWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
         }
         if (sakuraWindow != null)
         {
-            sakuraWindow.TargetFps = 60;
+            sakuraWindow.TargetFps = settings.TargetFps;
             sakuraWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
             sakuraWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
+        }
+        if (catWindow != null)
+        {
+            catWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
+            catWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
         }
     }
 

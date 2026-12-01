@@ -1,11 +1,24 @@
-Desktop Seasons UI update
+Desktop Seasons
 
-Replace MainWindow.xaml and MainWindow.xaml.cs with these files.
+A WPF desktop overlay application for animated weather and a pixel cat.
 
-Changes:
-- Minimize button now genuinely minimizes to the taskbar (OnStateChanged no longer hides the window).
-- Close button has a red hover state and tooltip; its existing behavior is to hide the app to tray.
-- Added Developer: @L1TEM under the version info.
-- Refined title-bar button sizing, colors, and hover/pressed states.
+Requirements:
+- Windows 10/11
+- .NET 8 SDK
 
-Build with: dotnet build
+Build:
+  dotnet build -c Release
+
+Publish self-contained (Windows x64):
+  dotnet publish -c Release -r win-x64 --self-contained true
+
+Assets are embedded as WPF resources under Assets/.
+Settings are stored in %AppData%\DesktopSeasons\settings.json.
+
+Fixes in this package:
+- Persist selected weather effect, enabled state, styles and cat state.
+- Restore effect state on startup.
+- Pause animation also pauses Pixel Cat.
+- Low-resource mode lowers Pixel Cat's update frequency.
+- Validate and safely write settings; keep a backup of malformed settings.
+- Embed PixelCat.png so it is available in published builds.
