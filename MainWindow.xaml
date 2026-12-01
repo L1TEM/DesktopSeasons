@@ -343,56 +343,35 @@
             </Setter>
         </Style>
 
-        <!-- Современные кнопки заголовка -->
+        <!-- Кнопки заголовка -->
         <Style x:Key="TitleButton" TargetType="Button">
-            <Setter Property="Width" Value="42"/>
-            <Setter Property="Height" Value="38"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#B7C2D5"/>
+            <Setter Property="Foreground" Value="#A0AEC5"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontSize" Value="17"/>
-            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="FontSize" Value="15"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Focusable" Value="False"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="TitleBorder" Background="Transparent" CornerRadius="9" Margin="3">
-                            <Border.RenderTransform>
-                                <ScaleTransform ScaleX="1" ScaleY="1"/>
-                            </Border.RenderTransform>
+                        <Border x:Name="TitleBorder" Background="{TemplateBinding Background}" CornerRadius="8" Margin="4">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TitleBorder" Property="Background" Value="#354055"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="TitleBorder" Property="Opacity" Value="0.72"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="CloseTitleButton" TargetType="Button" BasedOn="{StaticResource TitleButton}">
-            <Setter Property="Foreground" Value="#B7C2D5"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="CloseBorder" Background="Transparent" CornerRadius="9" Margin="3">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="CloseBorder" Property="Background" Value="#C93636"/>
+                                <Setter TargetName="TitleBorder" Property="Background" Value="#2563EB"/>
                                 <Setter Property="Foreground" Value="White"/>
                             </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="CloseBorder" Property="Opacity" Value="0.75"/>
+                            <Trigger Property="Tag" Value="Close">
+                                <Setter TargetName="TitleBorder" Property="Background" Value="Transparent"/>
                             </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="Tag" Value="Close"/>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="TitleBorder" Property="Background" Value="#DC2626"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -457,12 +436,7 @@
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </Trigger.ExitActions>
-                                <Setter TargetName="EffectBorder"
-                                        Property="Background"
-                                        Value="#374156"/>
-                                <Setter TargetName="EffectBorder"
-                                        Property="BorderBrush"
-                                        Value="#596681"/>
+
                             </Trigger>
 
                             <Trigger Property="IsPressed" Value="True">
@@ -519,8 +493,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ChoiceBorder" Property="Background" Value="#354158"/>
-                                <Setter TargetName="ChoiceBorder" Property="BorderBrush" Value="{StaticResource AccentHoverBrush}"/>
+                                <Setter TargetName="ChoiceBorder" Property="Background" Value="#30394B"/>
+                                <Setter TargetName="ChoiceBorder" Property="BorderBrush" Value="#596681"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="ChoiceBorder" Property="Opacity" Value="0.8"/>
@@ -683,17 +657,14 @@
                     </StackPanel>
 
                     <Button Grid.Column="1"
-                            Content="−"
-                            ToolTip="Свернуть"
+                            Content="—"
                             Style="{StaticResource TitleButton}"
-                            Click="Minimize_Click"/>
+                            Click="Minimize_Click" Tag="Minimize"/>
 
                     <Button Grid.Column="2"
                             Content="×"
-                            FontSize="20"
-                            ToolTip="Скрыть в трей"
-                            Style="{StaticResource CloseTitleButton}"
-                            Click="Close_Click"/>
+                            Style="{StaticResource TitleButton}"
+                            Click="Close_Click" Tag="Close"/>
 
                 </Grid>
 
@@ -787,25 +758,30 @@
                         <!-- Навигация -->
                         <StackPanel Grid.Row="1">
 
-                            <Button Content="⌂    Главная"
+                            <Button Content="🏠    Главная"
                                     Tag="0"
                                     Style="{StaticResource NavigationButton}"
                                     Background="#393650"
                                     Foreground="White"
                                     Click="Navigate_Click"/>
 
-                            <Button Content="❄    Эффекты"
+                            <Button Content="✨    Эффекты"
                                     Tag="1"
                                     Style="{StaticResource NavigationButton}"
                                     Click="Navigate_Click"/>
 
-                            <Button Content="ϟ    Производительность"
+                            <Button Content="⚡    Производительность"
                                     Tag="2"
                                     Style="{StaticResource NavigationButton}"
                                     Click="Navigate_Click"/>
 
-                            <Button Content="⚙    Настройки"
+                            <Button Content="ℹ️    Инфо"
                                     Tag="3"
+                                    Style="{StaticResource NavigationButton}"
+                                    Click="Navigate_Click"/>
+
+                            <Button Content="⚙️    Настройки"
+                                    Tag="4"
                                     Style="{StaticResource NavigationButton}"
                                     Click="Navigate_Click"/>
 
@@ -819,7 +795,7 @@
                                     Background="#3A4353"
                                     Margin="0,0,0,14"/>
 
-                            <TextBlock Text="Версия 1.0"
+                            <TextBlock Text="Версия 1.1 Beta"
                                        Foreground="#8493AC"
                                        FontSize="10"/>
 
@@ -827,11 +803,6 @@
                                        Foreground="#667994"
                                        FontSize="10"
                                        Margin="0,5,0,0"/>
-
-                            <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
-                                <TextBlock Text="Разработчик: " Foreground="#8493AC" FontSize="10"/>
-                                <TextBlock Text="@L1TEM" Foreground="#A99BFF" FontSize="10" FontWeight="SemiBold"/>
-                            </StackPanel>
 
                         </StackPanel>
 
@@ -1027,7 +998,7 @@
 
                                     <!-- Атмосфера -->
                                     <Button Style="{StaticResource EffectCardButton}"
-                                            Tag="4"
+                                            Tag="5"
                                             Click="Navigate_Click"
                                             Margin="0,0,0,14">
 
@@ -1048,6 +1019,49 @@
                                                                    FontWeight="SemiBold"/>
 
                                                         <TextBlock Text="Снег, дождь и другие атмосферные эффекты"
+                                                                   Foreground="{StaticResource SecondaryBrush}"
+                                                                   FontSize="12"
+                                                                   Margin="0,6,0,0"/>
+
+                                                    </StackPanel>
+
+                                                </StackPanel>
+
+                                                <TextBlock Text="›"
+                                                           FontSize="25"
+                                                           Foreground="{StaticResource SecondaryBrush}"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center"/>
+
+                                            </Grid>
+
+                                        </StackPanel>
+
+                                    </Button>
+
+                                    <!-- Питомцы -->
+                                    <Button Style="{StaticResource EffectCardButton}"
+                                            Tag="6"
+                                            Click="Navigate_Click"
+                                            Margin="0,0,0,14">
+
+                                        <StackPanel>
+
+                                            <Grid>
+
+                                                <StackPanel Orientation="Horizontal">
+
+                                                    <TextBlock Text="🐈"
+                                                               FontSize="20"
+                                                               Margin="0,0,14,0"/>
+
+                                                    <StackPanel>
+
+                                                        <TextBlock Text="Питомцы"
+                                                                   FontSize="15"
+                                                                   FontWeight="SemiBold"/>
+
+                                                        <TextBlock Text="Живые персонажи на рабочем столе"
                                                                    Foreground="{StaticResource SecondaryBrush}"
                                                                    FontSize="12"
                                                                    Margin="0,6,0,0"/>
@@ -1097,28 +1111,6 @@
 
                                         <StackPanel>
 
-                                            <TextBlock Text="Частота кадров"
-                                                       Foreground="{StaticResource TextBrush}"
-                                                       FontSize="15"
-                                                       FontWeight="Medium"/>
-
-                                            <TextBlock Text="Выбери плавность анимации"
-                                                       Foreground="{StaticResource SecondaryBrush}"
-                                                       FontSize="12"
-                                                       Margin="0,6,0,12"/>
-
-                                            <ComboBox x:Name="FpsComboBox"
-                                                      Style="{StaticResource ModernComboBox}"
-                                                      SelectedIndex="0">
-                                                <ComboBoxItem Content="30 FPS"/>
-                                                <ComboBoxItem Content="60 FPS"/>
-                                                <ComboBoxItem Content="120 FPS"/>
-                                            </ComboBox>
-
-                                            <Border Height="1"
-                                                    Background="#394356"
-                                                    Margin="0,18,0,18"/>
-
                                             <CheckBox x:Name="LowResourceCheckBox"
                                                       Content="Режим экономии ресурсов"
                                                       Foreground="{StaticResource TextBrush}"
@@ -1139,7 +1131,7 @@
                                                       Foreground="{StaticResource TextBrush}"
                                                       FontSize="13"/>
 
-                                            <TextBlock Text="Временно останавливает движение снежинок."
+                                            <TextBlock Text="Временно останавливает движение всех активных эффектов."
                                                        Foreground="{StaticResource SecondaryBrush}"
                                                        FontSize="11"
                                                        Margin="0,7,0,0"
@@ -1155,7 +1147,75 @@
 
                         </TabItem>
 
-                        <!-- 3: Настройки -->
+                        <!-- 3: Инфо (в разработке) -->
+                        <TabItem>
+
+                            <Grid Margin="26" Style="{StaticResource PageFadeStyle}">
+
+                                <StackPanel>
+
+                                    <TextBlock Text="Инфо"
+                                               Foreground="{StaticResource TextBrush}"
+                                               FontSize="25"
+                                               FontWeight="Bold"/>
+
+                                    <TextBlock Text="Информация о Desktop Seasons"
+                                               Foreground="{StaticResource SecondaryBrush}"
+                                               Margin="0,7,0,25"/>
+
+                                    <Border Style="{StaticResource CardStyle}"
+                                            Padding="24"
+                                            Background="#293243"
+                                            BorderBrush="#3D4960">
+
+                                        <StackPanel>
+
+                                            <TextBlock Text="Desktop Seasons"
+                                                       Foreground="{StaticResource TextBrush}"
+                                                       FontSize="18"
+                                                       FontWeight="SemiBold"/>
+
+                                            <TextBlock Text="Версия 1.1 Beta"
+                                                       Foreground="{StaticResource SecondaryBrush}"
+                                                       Margin="0,8,0,0"/>
+
+                                            <TextBlock Text="Windows Desktop"
+                                                       Foreground="{StaticResource SecondaryBrush}"
+                                                       Margin="0,5,0,0"/>
+
+                                            <TextBlock Margin="0,12,0,0">
+                                                <Hyperlink NavigateUri="https://github.com/L1TEM/DesktopSeasons"
+                                                           RequestNavigate="ProjectLink_RequestNavigate"
+                                                           Foreground="{StaticResource AccentBrush}"
+                                                           TextDecorations="Underline">
+                                                    GitHub — проект
+                                                </Hyperlink>
+                                            </TextBlock>
+
+                                            <TextBlock Text="Telegram: @L1TEM"
+                                                       Foreground="{StaticResource SecondaryBrush}"
+                                                       Margin="0,7,0,0"/>
+
+                                            <Border Height="1"
+                                                    Background="#394356"
+                                                    Margin="0,20,0,18"/>
+
+                                            <TextBlock Text="Раздел находится в разработке."
+                                                       Foreground="{StaticResource SecondaryBrush}"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"/>
+
+                                        </StackPanel>
+
+                                    </Border>
+
+                                </StackPanel>
+
+                            </Grid>
+
+                        </TabItem>
+
+                        <!-- 4: Настройки -->
                         <TabItem>
 
                             <Grid Margin="26" Style="{StaticResource PageFadeStyle}">
@@ -1198,7 +1258,7 @@
 
                         </TabItem>
 
-                        <!-- 4: Выбор атмосферных эффектов -->
+                        <!-- 5: Выбор атмосферных эффектов -->
                         <TabItem>
                             <ScrollViewer x:Name="EffectsPageScrollViewer"
                                           VerticalScrollBarVisibility="Auto"
@@ -1238,34 +1298,44 @@
                                 <StackPanel Margin="26,26,18,26">
                                     <TextBlock Text="Эффекты" Foreground="{StaticResource TextBrush}" FontSize="25" FontWeight="Bold"/>
                                     <TextBlock Text="Выбери эффект для рабочего стола" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,7,0,22"/>
-                                    <Button x:Name="SnowEffectButton" Tag="Snow" Style="{StaticResource EffectCardButton}" Click="EnableSnow_Click" Margin="0,0,0,12"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                            <Border Width="48" Height="48" Background="#354968" CornerRadius="14" VerticalAlignment="Center"><TextBlock Text="❄" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0"><TextBlock Text="Снег" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="Падающие снежинки" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,5,0,0"/></StackPanel>
-                                            <TextBlock Grid.Column="2" Text="›" FontSize="24" Foreground="{StaticResource SecondaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                            <ToggleButton x:Name="SnowToggleButton" Grid.Column="3" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="SnowToggle_Checked" Unchecked="SnowToggle_Unchecked"/>
-                                        </Grid></Button>
-                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12"><StackPanel>
-                                        <TextBlock Text="Стиль снега" Foreground="{StaticResource TextBrush}" FontSize="13" FontWeight="Medium" Margin="0,0,0,10"/>
-                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <Button x:Name="SnowStyle0Button" Grid.Column="0" Tag="0" Click="SnowStyle_Click" Content="Лёгкие" Style="{StaticResource StyleChoiceButton}" Margin="0,0,5,0"/>
-                                            <Button x:Name="SnowStyle1Button" Grid.Column="1" Tag="1" Click="SnowStyle_Click" Content="Обычные" Style="{StaticResource StyleChoiceButton}" Margin="2,0,2,0"/>
-                                            <Button x:Name="SnowStyle2Button" Grid.Column="2" Tag="2" Click="SnowStyle_Click" Content="Детальные" Style="{StaticResource StyleChoiceButton}" Margin="5,0,0,0"/>
-                                        </Grid><TextBlock Text="3 варианта визуализации снега" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,8,0,0"/>
-                                    </StackPanel></Border>
-                                    <Button x:Name="RainButton" Tag="Rain" Style="{StaticResource EffectCardButton}" Click="EnableSnow_Click" Margin="0,0,0,12"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                            <Border Width="48" Height="48" Background="#263D55" CornerRadius="14" VerticalAlignment="Center"><TextBlock Text="🌧" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0"><TextBlock Text="Дождь" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="Дождевые капли" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,5,0,0"/></StackPanel>
-                                            <TextBlock Grid.Column="2" Text="›" FontSize="24" Foreground="{StaticResource SecondaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                            <ToggleButton x:Name="RainToggleButton" Grid.Column="3" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="RainToggle_Checked" Unchecked="RainToggle_Unchecked"/>
-                                        </Grid></Button>
-                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12"><StackPanel>
-                                        <TextBlock Text="Стиль дождя" Foreground="{StaticResource TextBrush}" FontSize="13" FontWeight="Medium" Margin="0,0,0,10"/>
-                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <Button x:Name="RainStyle0Button" Grid.Column="0" Tag="0" Click="RainStyle_Click" Content="Лёгкие" Style="{StaticResource StyleChoiceButton}" Margin="0,0,5,0"/>
-                                            <Button x:Name="RainStyle1Button" Grid.Column="1" Tag="1" Click="RainStyle_Click" Content="Обычные" Style="{StaticResource StyleChoiceButton}" Margin="2,0,2,0"/>
-                                            <Button x:Name="RainStyle2Button" Grid.Column="2" Tag="2" Click="RainStyle_Click" Content="Детальные" Style="{StaticResource StyleChoiceButton}" Margin="5,0,0,0"/>
-                                        </Grid><TextBlock Text="3 варианта визуализации дождя" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,8,0,0"/>
-                                    </StackPanel></Border>
+                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12" Padding="18,18,18,16">
+                                        <Grid>
+                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                <Border Width="48" Height="48" Background="#354968" CornerRadius="14" VerticalAlignment="Center"><TextBlock Text="❄" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0"><TextBlock Text="Снег" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="Падающие снежинки" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,5,0,0"/></StackPanel>
+                                                <ToggleButton x:Name="SnowToggleButton" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="SnowToggle_Checked" Unchecked="SnowToggle_Unchecked"/>
+                                            </Grid>
+                                            <StackPanel Grid.Row="1" Margin="0,16,0,0">
+                                                <TextBlock Text="Стиль снега" Foreground="{StaticResource TextBrush}" FontSize="13" FontWeight="Medium" Margin="0,0,0,10"/>
+                                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                    <Button x:Name="SnowStyle0Button" Grid.Column="0" Tag="0" Click="SnowStyle_Click" Content="Лёгкие" Style="{StaticResource StyleChoiceButton}" Margin="0,0,5,0"/>
+                                                    <Button x:Name="SnowStyle1Button" Grid.Column="1" Tag="1" Click="SnowStyle_Click" Content="Обычные" Style="{StaticResource StyleChoiceButton}" Margin="2,0,2,0"/>
+                                                    <Button x:Name="SnowStyle2Button" Grid.Column="2" Tag="2" Click="SnowStyle_Click" Content="Детальные" Style="{StaticResource StyleChoiceButton}" Margin="5,0,0,0"/>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12" Padding="18,18,18,16">
+                                        <Grid>
+                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                <Border Width="48" Height="48" Background="#263D55" CornerRadius="14" VerticalAlignment="Center"><TextBlock Text="🌧" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0"><TextBlock Text="Дождь" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="Дождевые капли" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,5,0,0"/></StackPanel>
+                                                <ToggleButton x:Name="RainToggleButton" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="RainToggle_Checked" Unchecked="RainToggle_Unchecked"/>
+                                            </Grid>
+                                            <StackPanel Grid.Row="1" Margin="0,16,0,0">
+                                                <TextBlock Text="Стиль дождя" Foreground="{StaticResource TextBrush}" FontSize="13" FontWeight="Medium" Margin="0,0,0,10"/>
+                                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                    <Button x:Name="RainStyle0Button" Grid.Column="0" Tag="0" Click="RainStyle_Click" Content="Лёгкие" Style="{StaticResource StyleChoiceButton}" Margin="0,0,5,0"/>
+                                                    <Button x:Name="RainStyle1Button" Grid.Column="1" Tag="1" Click="RainStyle_Click" Content="Обычные" Style="{StaticResource StyleChoiceButton}" Margin="2,0,2,0"/>
+                                                    <Button x:Name="RainStyle2Button" Grid.Column="2" Tag="2" Click="RainStyle_Click" Content="Детальные" Style="{StaticResource StyleChoiceButton}" Margin="5,0,0,0"/>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
                                     <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
                                         <Grid>
                                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -1304,10 +1374,32 @@
                                             </StackPanel>
                                         </Grid>
                                     </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- 6: Питомцы -->
+                        <TabItem>
+                            <Grid Margin="26" Style="{StaticResource PageFadeStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Питомцы"
+                                               Foreground="{StaticResource TextBrush}"
+                                               FontSize="25"
+                                               FontWeight="Bold"/>
+                                    <TextBlock Text="Живые персонажи на рабочем столе"
+                                               Foreground="{StaticResource SecondaryBrush}"
+                                               Margin="0,7,0,25"/>
+
                                     <Border Style="{StaticResource CardStyle}" Margin="0,0,0,4">
                                         <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                            <Border Width="48" Height="48" Background="#3A3548" CornerRadius="14" VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock Text="🐈" FontSize="25" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="48" Height="48" Background="#3A3548" CornerRadius="14" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                <TextBlock Text="🐈" FontSize="25" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="Пиксельный кот" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/>
                                                 <TextBlock Text="Живые случайные анимации" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,5,0,0"/>
@@ -1316,7 +1408,7 @@
                                         </Grid>
                                     </Border>
                                 </StackPanel>
-                            </ScrollViewer>
+                            </Grid>
                         </TabItem>
 
                     </TabControl>

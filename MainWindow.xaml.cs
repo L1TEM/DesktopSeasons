@@ -3,6 +3,8 @@ using System;
 using System.IO;
 using System.ComponentModel;
 using System.Drawing;
+using System.Diagnostics;
+using System.Windows.Navigation;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -50,13 +52,6 @@ public partial class MainWindow : Window
         IntensitySlider.Value = settings.Intensity;
         SpeedSlider.Value = settings.Speed;
 
-        FpsComboBox.SelectedIndex = settings.TargetFps switch
-        {
-            60 => 1,
-            120 => 2,
-            _ => 0
-        };
-
         LowResourceCheckBox.IsChecked = settings.LowResourceMode;
         PauseSnowCheckBox.IsChecked = settings.SnowPaused;
 
@@ -64,7 +59,6 @@ public partial class MainWindow : Window
 
         loadingSettings = false;
 
-        FpsComboBox.SelectionChanged += PerformanceSetting_Changed;
         LowResourceCheckBox.Checked += PerformanceSetting_Changed;
         LowResourceCheckBox.Unchecked += PerformanceSetting_Changed;
         PauseSnowCheckBox.Checked += PerformanceSetting_Changed;
@@ -77,6 +71,19 @@ public partial class MainWindow : Window
             StartSnow();
 
         UpdateInterface();
+    }
+
+    private void ProjectLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch
+        {
+            System.Windows.MessageBox.Show("Не удалось открыть ссылку.", "Desktop Seasons", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        e.Handled = true;
     }
 
     // ПЕРЕТАСКИВАНИЕ ОКНА
@@ -99,6 +106,7 @@ public partial class MainWindow : Window
 
     private void Minimize_Click(object sender, RoutedEventArgs e)
     {
+        ShowInTaskbar = true;
         WindowState = WindowState.Minimized;
     }
 
@@ -641,40 +649,30 @@ public partial class MainWindow : Window
 
     // ПРОИЗВОДИТЕЛЬНОСТЬ
 
-    private int GetSelectedFps()
-    {
-        return FpsComboBox.SelectedIndex switch
-        {
-            1 => 60,
-            2 => 120,
-            _ => 30
-        };
-    }
-
     private void ApplyPerformanceSettings()
     {
         if (snowWindow != null)
         {
-            snowWindow.TargetFps = GetSelectedFps();
+            snowWindow.TargetFps = 60;
             snowWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
             snowWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
         }
 
         if (rainWindow != null)
         {
-            rainWindow.TargetFps = GetSelectedFps();
+            rainWindow.TargetFps = 60;
             rainWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
             rainWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
         }
         if (leavesWindow != null)
         {
-            leavesWindow.TargetFps = GetSelectedFps();
+            leavesWindow.TargetFps = 60;
             leavesWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
             leavesWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
         }
         if (sakuraWindow != null)
         {
-            sakuraWindow.TargetFps = GetSelectedFps();
+            sakuraWindow.TargetFps = 60;
             sakuraWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
             sakuraWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
         }
@@ -687,7 +685,6 @@ public partial class MainWindow : Window
 
         ApplyPerformanceSettings();
 
-        settings.TargetFps = GetSelectedFps();
         settings.LowResourceMode = LowResourceCheckBox.IsChecked == true;
         settings.SnowPaused = PauseSnowCheckBox.IsChecked == true;
         SaveSettings();
@@ -948,11 +945,8 @@ public partial class MainWindow : Window
     protected override void OnStateChanged(EventArgs e)
     {
         base.OnStateChanged(e);
-
-        // Минимизация должна оставлять окно в панели задач, а не прятать его в трей.
+        // Minimized window remains in the taskbar; do not hide it to tray.
         if (WindowState == WindowState.Minimized)
-        {
             ShowInTaskbar = true;
-        }
     }
 }
