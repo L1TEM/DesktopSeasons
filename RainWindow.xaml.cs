@@ -24,7 +24,16 @@ public partial class RainWindow : Window
     private int rainStyle;
     private bool initialized, paused, lowResourceMode;
 
-    private static readonly Color LightRainColor = Color.FromRgb(190, 215, 245);
+    private static readonly SolidColorBrush DotBrush = CreateFrozenBrush(Color.FromRgb(190, 215, 245));
+    private static readonly SolidColorBrush MainBrush = CreateFrozenBrush(Color.FromArgb(150, 190, 215, 245));
+    private static readonly SolidColorBrush GlowBrush = CreateFrozenBrush(Color.FromArgb(35, 155, 195, 245));
+
+    private static SolidColorBrush CreateFrozenBrush(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
 
     public int Intensity { get => intensity; set { intensity = Math.Clamp(value, 0, MaxParticles); UpdateParticleVisibility(); } }
     public double SpeedMultiplier { get => speedMultiplier; set => speedMultiplier = Math.Clamp(value, 0.3, 3.0); }
@@ -58,9 +67,9 @@ public partial class RainWindow : Window
     {
         for (int i = 0; i < MaxParticles; i++)
         {
-            var dot = new Ellipse { Fill = new SolidColorBrush(LightRainColor), Visibility = Visibility.Collapsed };
-            var main = new Line { Stroke = new SolidColorBrush(Color.FromArgb(150, 190, 215, 245)), StrokeThickness = 1.0, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Visibility = Visibility.Collapsed };
-            var glow = new Line { Stroke = new SolidColorBrush(Color.FromArgb(35, 155, 195, 245)), StrokeThickness = 3.0, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Visibility = Visibility.Collapsed };
+            var dot = new Ellipse { Fill = DotBrush, Visibility = Visibility.Collapsed };
+            var main = new Line { Stroke = MainBrush, StrokeThickness = 1.0, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Visibility = Visibility.Collapsed };
+            var glow = new Line { Stroke = GlowBrush, StrokeThickness = 3.0, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Visibility = Visibility.Collapsed };
             RainCanvas.Children.Add(dot); RainCanvas.Children.Add(glow); RainCanvas.Children.Add(main);
             var p = new RainParticle { Dot = dot, Main = main, Glow = glow, X = random.NextDouble() * Width, Y = random.NextDouble() * Height, Length = random.Next(13, 27), BaseSpeed = random.NextDouble() * 1.1 + .25, Drift = random.NextDouble() * .45 - .225, Opacity = random.NextDouble() * .45 + .35, Phase = random.NextDouble() * Math.PI * 2 };
             particles.Add(p); PositionParticle(p);
@@ -84,8 +93,9 @@ public partial class RainWindow : Window
     private void UpdateStyle()
     {
         if (particles.Count == 0) return;
-        foreach (var p in particles)
+        for (int i = 0; i < particles.Count; i++)
         {
+            var p = particles[i];
             if (rainStyle == 0)
             {
                 double size = random.NextDouble() * 3.0 + 1.0;
@@ -102,20 +112,21 @@ public partial class RainWindow : Window
                 p.BaseSpeed = random.NextDouble() * (rainStyle == 1 ? 8 : 11) + (rainStyle == 1 ? 5 : 7);
                 p.Drift = random.NextDouble() * 1.2 + .5;
             }
-            ApplyVisibility(p, particles.IndexOf(p) < EffectiveParticleCount);
+            ApplyVisibility(p, i < EffectiveParticleCount);
             PositionParticle(p);
         }
     }
 
     private void UpdateRain(object? sender, EventArgs e)
     {
+        double frameScale = DefaultFps / (double)EffectiveFps;
         for (int i = 0; i < EffectiveParticleCount; i++)
         {
             var p = particles[i];
-            if (rainStyle == 0) p.Phase += .025 * speedMultiplier;
-            p.Y += p.BaseSpeed * speedMultiplier;
-            p.X += rainStyle == 0 ? p.Drift * speedMultiplier : p.Drift * speedMultiplier;
-            if (rainStyle == 0) p.X += Math.Sin(p.Phase) * .03;
+            if (rainStyle == 0) p.Phase += .025 * speedMultiplier * frameScale;
+            p.Y += p.BaseSpeed * speedMultiplier * frameScale;
+            p.X += p.Drift * speedMultiplier * frameScale;
+            if (rainStyle == 0) p.X += Math.Sin(p.Phase) * .03 * frameScale;
             if (p.Y > Height + p.Length) { p.Y = -p.Length - random.NextDouble() * 100; p.X = random.NextDouble() * Width; }
             if (p.X > Width + 20) p.X = -10;
             if (p.X < -20) p.X = Width + 10;

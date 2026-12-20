@@ -77,11 +77,12 @@ public partial class LeavesWindow : Window
     {
         if (LeavesCanvas == null || particles.Count == 0) return;
         LeavesCanvas.Children.Clear();
-        foreach (var p in particles)
+        for (int i = 0; i < particles.Count; i++)
         {
+            var p = particles[i];
             p.Rotation = new RotateTransform();
             p.Shape = CreateVisual(p);
-            p.Shape.Visibility = particles.IndexOf(p) < ActiveCount ? Visibility.Visible : Visibility.Collapsed;
+            p.Shape.Visibility = i < ActiveCount ? Visibility.Visible : Visibility.Collapsed;
             LeavesCanvas.Children.Add(p.Shape); Canvas.SetLeft(p.Shape, p.X); Canvas.SetTop(p.Shape, p.Y);
         }
     }
@@ -91,12 +92,13 @@ public partial class LeavesWindow : Window
     private void Tick(object? sender, EventArgs e)
     {
         double w = Math.Max(1, ActualWidth), h = Math.Max(1, ActualHeight);
+        double frameScale = 30.0 / ActiveFps;
         for (int i = 0; i < ActiveCount; i++)
         {
-            var p = particles[i]; p.Phase += .025 * speedMultiplier;
+            var p = particles[i]; p.Phase += .025 * speedMultiplier * frameScale;
             double sway = leavesStyle == 0 ? 0 : Math.Sin(p.Phase) * (leavesStyle == 2 ? .65 : .35);
-            p.Y += p.Fall * speedMultiplier * (targetFps / 30.0); p.X += (p.Drift + sway) * speedMultiplier;
-            if (leavesStyle != 0) p.Rotation.Angle += p.RotationSpeed * speedMultiplier;
+            p.Y += p.Fall * speedMultiplier * frameScale; p.X += (p.Drift + sway) * speedMultiplier * frameScale;
+            if (leavesStyle != 0) p.Rotation.Angle += p.RotationSpeed * speedMultiplier * frameScale;
             if (p.Y > h + 30) { p.Y = -30; p.X = random.NextDouble() * w; }
             if (p.X < -30) p.X = w + 20; if (p.X > w + 30) p.X = -20;
             Canvas.SetLeft(p.Shape, p.X); Canvas.SetTop(p.Shape, p.Y);

@@ -6,8 +6,7 @@
         AllowsTransparency="True"
         Background="Transparent"
         ShowInTaskbar="False"
-        ShowActivated="True"
-        WindowState="Maximized"
+        ShowActivated="False"
         Topmost="True">
 
     <Canvas x:Name="SnowCanvas"

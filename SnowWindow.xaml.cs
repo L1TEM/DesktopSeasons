@@ -196,6 +196,12 @@ public partial class SnowWindow : Window
                 Phase = random.NextDouble() * Math.PI * 2
             };
 
+            if (snowStyle == 2 && visual is TextBlock flake)
+            {
+                flake.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
+                flake.RenderTransform = particle.Rotation;
+            }
+
             particles.Add(particle);
             Canvas.SetLeft(visual, particle.X);
             Canvas.SetTop(visual, particle.Y);
@@ -216,6 +222,15 @@ public partial class SnowWindow : Window
                 : Visibility.Collapsed;
 
             particle.Element = visual;
+            if (snowStyle == 2 && visual is TextBlock flake)
+            {
+                flake.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
+                flake.RenderTransform = particle.Rotation;
+            }
+            else
+            {
+                visual.RenderTransform = Transform.Identity;
+            }
             SnowCanvas.Children.Add(visual);
             Canvas.SetLeft(visual, particle.X);
             Canvas.SetTop(visual, particle.Y);
@@ -248,19 +263,20 @@ public partial class SnowWindow : Window
     private void UpdateSnow(object? sender, EventArgs e)
     {
         int count = EffectiveParticleCount;
+        double frameScale = DefaultFps / (double)EffectiveFps;
 
         for (int i = 0; i < count; i++)
         {
             var particle = particles[i];
 
-            particle.Phase += 0.025 * speedMultiplier;
+            particle.Phase += 0.025 * speedMultiplier * frameScale;
 
             double sway = snowStyle == 0
                 ? 0
                 : Math.Sin(particle.Phase) * (snowStyle == 2 ? 0.65 : 0.35);
 
-            particle.Y += particle.BaseSpeed * speedMultiplier;
-            particle.X += (particle.Drift + sway) * speedMultiplier;
+            particle.Y += particle.BaseSpeed * speedMultiplier * frameScale;
+            particle.X += (particle.Drift + sway) * speedMultiplier * frameScale;
 
             if (particle.Y > Height)
             {
@@ -274,13 +290,8 @@ public partial class SnowWindow : Window
             Canvas.SetLeft(particle.Element, particle.X);
             Canvas.SetTop(particle.Element, particle.Y);
 
-            if (snowStyle == 2 && particle.Element is TextBlock flake)
-            {
-                flake.RenderTransform = new RotateTransform(
-                    (particle.Phase * 25) % 360,
-                    flake.ActualWidth / 2,
-                    flake.ActualHeight / 2);
-            }
+            if (snowStyle == 2)
+                particle.Rotation.Angle = (particle.Phase * 25) % 360;
         }
     }
 
@@ -301,6 +312,7 @@ public partial class SnowWindow : Window
     {
         public FrameworkElement Element = null!;
         public double X, Y, BaseSpeed, Drift, Phase;
+        public readonly RotateTransform Rotation = new();
     }
 
     private const int GWL_EXSTYLE = -20;

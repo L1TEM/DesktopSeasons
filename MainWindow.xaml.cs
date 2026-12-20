@@ -22,6 +22,10 @@ public partial class MainWindow : Window
     private LeavesWindow? leavesWindow;
     private SakuraWindow? sakuraWindow;
     private PixelCatWindow? catWindow;
+    private PetWindow? dogWindow;
+    private PetWindow? ratWindow;
+    private PetWindow? pigeonWindow;
+    private MacDock? macDock;
     private string selectedEffect = "Snow";
     private int selectedSnowStyle = 0;
     private int selectedRainStyle = 0;
@@ -29,6 +33,7 @@ public partial class MainWindow : Window
     private int selectedSakuraStyle = 0;
     private Forms.NotifyIcon? trayIcon;
     private Forms.ToolStripMenuItem? trayToggleItem;
+    private Forms.ToolStripMenuItem? trayAutoStartItem;
 
     private AppSettings settings = new();
 
@@ -62,6 +67,8 @@ public partial class MainWindow : Window
         selectedSakuraStyle = settings.SakuraStyle;
         selectedEffect = settings.ActiveWeather;
         AutoStartCheckBox.IsChecked = IsAutoStartEnabled();
+        // Mac Dock временно отключён из интерфейса.
+        settings.MacDockEnabled = false;
 
         loadingSettings = false;
 
@@ -91,11 +98,10 @@ public partial class MainWindow : Window
             }
             await Task.Delay(400);
         }
-        if (settings.CatEnabled)
-        {
-            StartCat();
-            catWindow?.SetPaused(settings.SnowPaused);
-        }
+        if (settings.CatEnabled) { StartCat(); catWindow?.SetPaused(settings.SnowPaused); }
+        if (settings.DogEnabled) StartDog();
+        if (settings.RatEnabled) StartRat();
+        if (settings.PigeonEnabled) StartPigeon();
     }
 
     private void ProjectLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
@@ -106,9 +112,113 @@ public partial class MainWindow : Window
         }
         catch
         {
-            System.Windows.MessageBox.Show("Не удалось открыть ссылку.", "Desktop Seasons", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Windows.MessageBox.Show("Не удалось открыть ссылку.", "Wseasons", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         e.Handled = true;
+    }
+
+    private void GarlandCanvas_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (GarlandCanvas.Children.Count == 0)
+        {
+            var wire = new System.Windows.Shapes.Path
+            {
+                Stroke = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(181, 151, 99)),
+                StrokeThickness = 1.25,
+                Opacity = 0.68
+            };
+            GarlandCanvas.Children.Add(wire);
+
+            System.Windows.Media.Color[] colors =
+            {
+                System.Windows.Media.Color.FromRgb(255, 91, 104),
+                System.Windows.Media.Color.FromRgb(255, 174, 66),
+                System.Windows.Media.Color.FromRgb(255, 226, 92),
+                System.Windows.Media.Color.FromRgb(99, 224, 142),
+                System.Windows.Media.Color.FromRgb(71, 205, 231),
+                System.Windows.Media.Color.FromRgb(99, 147, 255),
+                System.Windows.Media.Color.FromRgb(180, 122, 255)
+            };
+
+            for (int i = 0; i < 35; i++)
+            {
+                var color = colors[i % colors.Length];
+                var bulb = new System.Windows.Controls.Canvas
+                {
+                    Width = 7,
+                    Height = 9,
+                    RenderTransform = new System.Windows.Media.RotateTransform(180, 3.5, 4.5),
+                    IsHitTestVisible = false
+                };
+                var glass = new System.Windows.Shapes.Path
+                {
+                    Width = 7,
+                    Height = 7.5,
+                    Data = System.Windows.Media.Geometry.Parse(
+                        "M3.5,0 C1.55,0 0,1.45 0,3.35 C0,4.9 1.15,5.75 2.15,6.55 L2.4,7.35 L4.6,7.35 L4.85,6.55 C5.85,5.75 7,4.9 7,3.35 C7,1.45 5.45,0 3.5,0 Z"),
+                    Fill = new System.Windows.Media.SolidColorBrush(color),
+                    Stroke = new System.Windows.Media.SolidColorBrush(
+                        System.Windows.Media.Color.FromArgb(190, 255, 255, 255)),
+                    StrokeThickness = 0.45,
+                    Effect = new System.Windows.Media.Effects.DropShadowEffect
+                    {
+                        Color = color, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.76
+                    }
+                };
+                var socket = new System.Windows.Shapes.Rectangle
+                {
+                    Width = 3.2,
+                    Height = 1.35,
+                    RadiusX = 0.35,
+                    RadiusY = 0.35,
+                    Fill = new System.Windows.Media.SolidColorBrush(
+                        System.Windows.Media.Color.FromRgb(190, 201, 218)),
+                    Stroke = new System.Windows.Media.SolidColorBrush(
+                        System.Windows.Media.Color.FromRgb(92, 105, 127)),
+                    StrokeThickness = 0.35
+                };
+                System.Windows.Controls.Canvas.SetLeft(socket, 1.9);
+                System.Windows.Controls.Canvas.SetTop(socket, 7.15);
+                bulb.Children.Add(glass);
+                bulb.Children.Add(socket);
+                GarlandCanvas.Children.Add(bulb);
+            }
+        }
+        PositionGarland();
+    }
+
+    private void GarlandCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => PositionGarland();
+
+    private void PositionGarland()
+    {
+        if (GarlandCanvas is null || GarlandCanvas.Children.Count < 36 || GarlandCanvas.ActualWidth <= 0)
+            return;
+
+        double width = GarlandCanvas.ActualWidth;
+        var geometry = new System.Windows.Media.StreamGeometry();
+        using (var context = geometry.Open())
+        {
+            static double WaveY(double t) => 2 + 14 * (1 - Math.Cos(2 * Math.PI * 5 * t)) / 2;
+            context.BeginFigure(new System.Windows.Point(0, WaveY(0)), false, false);
+            for (int sample = 1; sample <= 200; sample++)
+            {
+                double t = sample / 200.0;
+                context.LineTo(new System.Windows.Point(width * t, WaveY(t)), true, false);
+            }
+        }
+        geometry.Freeze();
+        ((System.Windows.Shapes.Path)GarlandCanvas.Children[0]).Data = geometry;
+
+        for (int i = 0; i < 35; i++)
+        {
+            int wave = i / 7;
+            int bulbInWave = i % 7;
+            double t = (wave + (bulbInWave + 1) / 8.0) / 5.0;
+            double x = width * t;
+            double y = 2 + 14 * (1 - Math.Cos(2 * Math.PI * 5 * t)) / 2;
+            System.Windows.Controls.Canvas.SetLeft(GarlandCanvas.Children[i + 1], x - 3.5);
+            System.Windows.Controls.Canvas.SetTop(GarlandCanvas.Children[i + 1], y);
+        }
     }
 
     // ПЕРЕТАСКИВАНИЕ ОКНА
@@ -150,30 +260,63 @@ public partial class MainWindow : Window
             int.TryParse(button.Tag.ToString(), out int index))
         {
             MainTabs.SelectedIndex = index;
+            UpdateNavigationSelection(index);
+            AnimateSelectedPage();
 
-            foreach (var child in FindVisualChildren<System.Windows.Controls.Button>(this))
-            {
-                if (child.Tag != null && child.Tag.ToString() != "")
-                {
-                    child.Background =
-                        System.Windows.Media.Brushes.Transparent;
-
-                    child.Foreground =
-                        new System.Windows.Media.SolidColorBrush(
-                            System.Windows.Media.Color.FromRgb(155, 170, 197));
-                }
-            }
-
-            button.Background =
-                new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromArgb(
-                        40, 121, 101, 245));
-
-            button.Foreground =
-                System.Windows.Media.Brushes.White;
+            // Убираем фокус с нажатой кнопки, чтобы визуальное состояние
+            // не сохранялось после перехода на другую страницу.
+            Keyboard.ClearFocus();
         }
     }
 
+    private void UpdateNavigationSelection(int selectedIndex)
+    {
+        int navigationIndex = selectedIndex switch
+        {
+            5 => 1,
+            6 => 4,
+            _ => selectedIndex
+        };
+
+        foreach (var button in FindVisualChildren<System.Windows.Controls.Button>(this))
+        {
+            if (!ReferenceEquals(button.Style, FindResource("NavigationButton")) ||
+                !int.TryParse(button.Tag?.ToString(), out int index))
+                continue;
+
+            bool selected = index == navigationIndex;
+            button.Background = new System.Windows.Media.SolidColorBrush(
+                selected
+                    ? System.Windows.Media.Color.FromRgb(57, 54, 80)
+                    : System.Windows.Media.Colors.Transparent);
+            button.Foreground = selected
+                ? System.Windows.Media.Brushes.White
+                : new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(160, 174, 197));
+        }
+    }
+    private void AnimateSelectedPage()
+    {
+        if (MainTabs.SelectedContent is not UIElement page)
+            return;
+
+        page.BeginAnimation(UIElement.OpacityProperty, null);
+        page.Opacity = 0;
+        page.RenderTransform = new System.Windows.Media.TranslateTransform(0, 7);
+
+        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        var slideIn = new DoubleAnimation(7, 0, TimeSpan.FromMilliseconds(300))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+
+        page.BeginAnimation(UIElement.OpacityProperty, fadeIn);
+        ((System.Windows.Media.TranslateTransform)page.RenderTransform).BeginAnimation(
+            System.Windows.Media.TranslateTransform.YProperty, slideIn);
+    }
     private static System.Collections.Generic.IEnumerable<T>
         FindVisualChildren<T>(DependencyObject parent)
         where T : DependencyObject
@@ -197,9 +340,56 @@ public partial class MainWindow : Window
         }
     }
 
+
+    // MACOS DOCK
+    private void MacDockToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        // Функция временно отключена. Код Dock сохранён ниже для будущего включения.
+        settings.MacDockEnabled = false;
+        SaveSettings();
+    }
+
+    private void ShowMacDock()
+    {
+        if (macDock != null)
+            return;
+
+        try
+        {
+            var dock = new MacDock();
+            dock.Closed += (_, _) =>
+            {
+                if (macDock == dock)
+                    macDock = null;
+            };
+
+            dock.Show();
+            macDock = dock;
+        }
+        catch (Exception ex)
+        {
+            macDock = null;
+            settings.MacDockEnabled = false;
+
+            SaveSettings();
+
+            System.Windows.MessageBox.Show(
+                $"Ошибка создания окна Mac Dock:\n\n{ex}",
+                "DesktopSeasons",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private void HideMacDock()
+    {
+        macDock?.Close();
+        macDock = null;
+    }
+
     // ЭФФЕКТЫ
 
-    private bool IsEffectActive => snowWindow != null || rainWindow != null || leavesWindow != null || sakuraWindow != null || catWindow != null;
+    private bool IsEffectActive => snowWindow != null || rainWindow != null || leavesWindow != null || sakuraWindow != null || catWindow != null || dogWindow != null || ratWindow != null || pigeonWindow != null;
 
     private void StartSnow()
     {
@@ -332,6 +522,19 @@ public partial class MainWindow : Window
         if (updatingToggleStates || snowTransition) return;
         if (catWindow != null) StopCat();
     }
+
+    private void StartDog() { if (dogWindow != null) return; dogWindow = new PetWindow(PetKind.Dog); dogWindow.Show(); settings.DogEnabled = true; SaveSettings(); UpdateInterface(); }
+    private void StopDog() { dogWindow?.Close(); dogWindow = null; settings.DogEnabled = false; SaveSettings(); UpdateInterface(); }
+    private void StartRat() { if (ratWindow != null) return; ratWindow = new PetWindow(PetKind.Rat); ratWindow.Show(); settings.RatEnabled = true; SaveSettings(); UpdateInterface(); }
+    private void StopRat() { ratWindow?.Close(); ratWindow = null; settings.RatEnabled = false; SaveSettings(); UpdateInterface(); }
+    private void StartPigeon() { if (pigeonWindow != null) return; pigeonWindow = new PetWindow(PetKind.Pigeon); pigeonWindow.Show(); settings.PigeonEnabled = true; SaveSettings(); UpdateInterface(); }
+    private void StopPigeon() { pigeonWindow?.Close(); pigeonWindow = null; settings.PigeonEnabled = false; SaveSettings(); UpdateInterface(); }
+    private void DogToggle_Checked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && dogWindow == null) StartDog(); }
+    private void DogToggle_Unchecked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && dogWindow != null) StopDog(); }
+    private void RatToggle_Checked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && ratWindow == null) StartRat(); }
+    private void RatToggle_Unchecked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && ratWindow != null) StopRat(); }
+    private void PigeonToggle_Checked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && pigeonWindow == null) StartPigeon(); }
+    private void PigeonToggle_Unchecked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && pigeonWindow != null) StopPigeon(); }
 
     private void StopLeaves() { CloseLeavesImmediately(); settings.WeatherEnabled = false; settings.SnowEnabled = false; SaveSettings(); UpdateInterface(); }
     private void StopSakura() { CloseSakuraImmediately(); settings.WeatherEnabled = false; settings.SnowEnabled = false; SaveSettings(); UpdateInterface(); }
@@ -478,25 +681,33 @@ public partial class MainWindow : Window
         if (snowTransition)
             return;
 
-        if (IsEffectActive)
-        {
-            if (snowWindow != null) StopSnow();
-            else if (rainWindow != null) StopRain();
-            else if (leavesWindow != null) StopLeaves();
-            else if (sakuraWindow != null) StopSakura();
-            else if (catWindow != null) StopCat();
-        }
-        else
+        if (!IsEffectActive)
         {
             StartSelectedEffect();
+            return;
         }
+
+        if (snowWindow != null) StopSnow();
+        else if (rainWindow != null) StopRain();
+        else if (leavesWindow != null) StopLeaves();
+        else if (sakuraWindow != null) StopSakura();
+
+        if (catWindow != null) StopCat();
+        if (dogWindow != null) StopDog();
+        if (ratWindow != null) StopRat();
+        if (pigeonWindow != null) StopPigeon();
     }
 
     private void StartSelectedEffect()
     {
-        if (selectedEffect == "Rain") StartRain();
-        else if (selectedEffect == "Cat") StartCat();
-        else StartSnow();
+        switch (selectedEffect)
+        {
+            case "Rain": StartRain(); break;
+            case "Leaves": StartLeaves(); break;
+            case "Sakura": StartSakura(); break;
+            case "Cat": StartCat(); break;
+            default: StartSnow(); break;
+        }
     }
 
     private void SelectEffect(string effect)
@@ -746,6 +957,58 @@ public partial class MainWindow : Window
         SaveSettings();
     }
 
+    private void ResetAllSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var result = System.Windows.MessageBox.Show(
+            "Все параметры будут возвращены к значениям по умолчанию. Активные эффекты и автозапуск будут выключены. Продолжить?",
+            "Сброс настроек",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No);
+        if (result != MessageBoxResult.Yes)
+            return;
+
+        snowTransition = false;
+        CloseSnowImmediately();
+        CloseRainImmediately();
+        CloseLeavesImmediately();
+        CloseSakuraImmediately();
+        CloseCatImmediately();
+        dogWindow?.Close(); dogWindow = null;
+        ratWindow?.Close(); ratWindow = null;
+        pigeonWindow?.Close(); pigeonWindow = null;
+        HideMacDock();
+
+        settings = new AppSettings
+        {
+            SnowEnabled = false,
+            WeatherEnabled = false,
+            ActiveWeather = "Snow",
+            AutoStart = false,
+            MacDockEnabled = false
+        };
+        selectedEffect = settings.ActiveWeather;
+        selectedSnowStyle = settings.SnowStyle;
+        selectedRainStyle = settings.RainStyle;
+        selectedLeavesStyle = settings.LeavesStyle;
+        selectedSakuraStyle = settings.SakuraStyle;
+
+        loadingSettings = true;
+        IntensitySlider.Value = settings.Intensity;
+        SpeedSlider.Value = settings.Speed;
+        LowResourceCheckBox.IsChecked = settings.LowResourceMode;
+        PauseSnowCheckBox.IsChecked = settings.SnowPaused;
+        AutoStartCheckBox.IsChecked = false;
+        if (trayAutoStartItem != null)
+            trayAutoStartItem.Checked = false;
+        loadingSettings = false;
+
+        SetAutoStart(false);
+        UpdateStyleChoiceVisuals();
+        UpdateInterface();
+        SaveSettings();
+    }
+
     // ИНТЕРФЕЙС
 
     private void UpdateInterface()
@@ -756,8 +1019,8 @@ public partial class MainWindow : Window
         bool leavesEnabled = leavesWindow != null;
         bool sakuraEnabled = sakuraWindow != null;
         bool catEnabled = catWindow != null;
-        string effectName = catEnabled && (snowEnabled || rainEnabled || leavesEnabled || sakuraEnabled)
-            ? "Кот + погода" : catEnabled ? "Пиксельный кот" : rainEnabled ? "Дождь" : leavesEnabled ? "Осенние листья" : sakuraEnabled ? "Сакура" : "Снег";
+        bool petsEnabled = catEnabled || dogWindow != null || ratWindow != null || pigeonWindow != null;
+        string effectName = petsEnabled ? "Питомцы" : rainEnabled ? "Дождь" : leavesEnabled ? "Осенние листья" : sakuraEnabled ? "Сакура" : snowEnabled ? "Снег" : "Эффект";
 
         updatingToggleStates = true;
         try
@@ -770,8 +1033,10 @@ public partial class MainWindow : Window
                 LeavesToggleButton.IsChecked = leavesEnabled;
             if (SakuraToggleButton != null)
                 SakuraToggleButton.IsChecked = sakuraEnabled;
-            if (CatToggleButton != null)
-                CatToggleButton.IsChecked = catEnabled;
+            if (CatToggleButton != null) CatToggleButton.IsChecked = catEnabled;
+            if (DogToggleButton != null) DogToggleButton.IsChecked = dogWindow != null;
+            if (RatToggleButton != null) RatToggleButton.IsChecked = ratWindow != null;
+            if (PigeonToggleButton != null) PigeonToggleButton.IsChecked = pigeonWindow != null;
         }
         finally
         {
@@ -799,7 +1064,7 @@ public partial class MainWindow : Window
     {
         trayIcon = new Forms.NotifyIcon
         {
-            Text = "Desktop Seasons",
+            Text = "Wseasons",
             Visible = true,
             Icon = LoadTrayIcon()
         };
@@ -807,7 +1072,7 @@ public partial class MainWindow : Window
         var menu = new Forms.ContextMenuStrip();
 
         var openItem = new Forms.ToolStripMenuItem(
-            "Открыть Desktop Seasons");
+            "Открыть Wseasons");
 
         openItem.Click += (_, _) => ShowMainWindow();
 
@@ -816,16 +1081,16 @@ public partial class MainWindow : Window
 
         trayToggleItem.Click += (_, _) => ToggleSnow();
 
-        var autoStartItem = new Forms.ToolStripMenuItem(
+        trayAutoStartItem = new Forms.ToolStripMenuItem(
             "Запускать вместе с Windows")
         {
             Checked = IsAutoStartEnabled(),
             CheckOnClick = true
         };
 
-        autoStartItem.CheckedChanged += (_, _) =>
+        trayAutoStartItem.CheckedChanged += (_, _) =>
         {
-            SetAutoStart(autoStartItem.Checked);
+            SetAutoStart(trayAutoStartItem.Checked);
         };
 
         var exitItem = new Forms.ToolStripMenuItem("Выход");
@@ -835,7 +1100,7 @@ public partial class MainWindow : Window
         menu.Items.Add(openItem);
         menu.Items.Add(trayToggleItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add(autoStartItem);
+        menu.Items.Add(trayAutoStartItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(exitItem);
 
@@ -930,7 +1195,7 @@ public partial class MainWindow : Window
         {
             System.Windows.MessageBox.Show(
                 $"Не удалось изменить автозапуск:\n{ex.Message}",
-                "Desktop Seasons",
+                "Wseasons",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
@@ -972,6 +1237,10 @@ public partial class MainWindow : Window
         CloseLeavesImmediately();
         CloseSakuraImmediately();
         CloseCatImmediately();
+        dogWindow?.Close(); dogWindow = null;
+        ratWindow?.Close(); ratWindow = null;
+        pigeonWindow?.Close(); pigeonWindow = null;
+        HideMacDock();
 
         if (trayIcon != null)
         {

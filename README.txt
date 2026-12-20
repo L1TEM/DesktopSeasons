@@ -1,4 +1,4 @@
-Desktop Seasons
+Wseasons
 
 A WPF desktop overlay application for animated weather and a pixel cat.
 

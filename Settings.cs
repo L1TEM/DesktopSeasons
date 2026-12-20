@@ -17,6 +17,10 @@ public class AppSettings
     public string ActiveWeather { get; set; } = "Snow";
     public bool WeatherEnabled { get; set; } = false;
     public bool CatEnabled { get; set; }
+    public bool DogEnabled { get; set; }
+    public bool RatEnabled { get; set; }
+    public bool PigeonEnabled { get; set; }
+    public bool MacDockEnabled { get; set; }
     public int SnowStyle { get; set; }
     public int RainStyle { get; set; }
     public int LeavesStyle { get; set; }

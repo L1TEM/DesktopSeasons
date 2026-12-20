@@ -71,10 +71,11 @@ public partial class SakuraWindow : Window
     {
         if (SakuraCanvas == null || particles.Count == 0) return;
         SakuraCanvas.Children.Clear();
-        foreach (var p in particles)
+        for (int i = 0; i < particles.Count; i++)
         {
+            var p = particles[i];
             p.Rotation = new RotateTransform(); p.Shape = CreateVisual(p);
-            p.Shape.Visibility = particles.IndexOf(p) < ActiveCount ? Visibility.Visible : Visibility.Collapsed;
+            p.Shape.Visibility = i < ActiveCount ? Visibility.Visible : Visibility.Collapsed;
             SakuraCanvas.Children.Add(p.Shape); Canvas.SetLeft(p.Shape, p.X); Canvas.SetTop(p.Shape, p.Y);
         }
     }
@@ -84,12 +85,13 @@ public partial class SakuraWindow : Window
     private void Tick(object? sender, EventArgs e)
     {
         double w = Math.Max(1, ActualWidth), h = Math.Max(1, ActualHeight);
+        double frameScale = 30.0 / ActiveFps;
         for (int i = 0; i < ActiveCount; i++)
         {
-            var p = particles[i]; p.Phase += .025 * speedMultiplier;
+            var p = particles[i]; p.Phase += .025 * speedMultiplier * frameScale;
             double sway = sakuraStyle == 0 ? 0 : Math.Sin(p.Phase) * (sakuraStyle == 2 ? .65 : .35);
-            p.Y += p.Fall * speedMultiplier * (targetFps / 30.0); p.X += (p.Drift + sway) * speedMultiplier;
-            if (sakuraStyle != 0) p.Rotation.Angle += p.Spin * speedMultiplier;
+            p.Y += p.Fall * speedMultiplier * frameScale; p.X += (p.Drift + sway) * speedMultiplier * frameScale;
+            if (sakuraStyle != 0) p.Rotation.Angle += p.Spin * speedMultiplier * frameScale;
             if (p.Y > h + 25) { p.Y = -20; p.X = random.NextDouble() * w; }
             if (p.X < -25) p.X = w + 15; if (p.X > w + 25) p.X = -15;
             Canvas.SetLeft(p.Shape, p.X); Canvas.SetTop(p.Shape, p.Y);
