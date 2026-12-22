@@ -36,6 +36,10 @@ public partial class MainWindow : Window
     private Forms.ToolStripMenuItem? trayAutoStartItem;
 
     private AppSettings settings = new();
+    private readonly System.Windows.Threading.DispatcherTimer sliderSaveTimer = new()
+    {
+        Interval = TimeSpan.FromMilliseconds(350)
+    };
 
     private bool loadingSettings;
     private bool allowExit;
@@ -50,6 +54,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        sliderSaveTimer.Tick += (_, _) => SaveSettings();
 
         loadingSettings = true;
 
@@ -140,6 +145,17 @@ public partial class MainWindow : Window
                 System.Windows.Media.Color.FromRgb(180, 122, 255)
             };
 
+            var halos = Array.ConvertAll(colors, color =>
+            {
+                var brush = new System.Windows.Media.RadialGradientBrush();
+                brush.GradientStops.Add(new System.Windows.Media.GradientStop(
+                    System.Windows.Media.Color.FromArgb(110, color.R, color.G, color.B), 0));
+                brush.GradientStops.Add(new System.Windows.Media.GradientStop(
+                    System.Windows.Media.Color.FromArgb(0, color.R, color.G, color.B), 1));
+                brush.Freeze();
+                return brush;
+            });
+
             for (int i = 0; i < 35; i++)
             {
                 var color = colors[i % colors.Length];
@@ -159,11 +175,7 @@ public partial class MainWindow : Window
                     Fill = new System.Windows.Media.SolidColorBrush(color),
                     Stroke = new System.Windows.Media.SolidColorBrush(
                         System.Windows.Media.Color.FromArgb(190, 255, 255, 255)),
-                    StrokeThickness = 0.45,
-                    Effect = new System.Windows.Media.Effects.DropShadowEffect
-                    {
-                        Color = color, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.76
-                    }
+                    StrokeThickness = 0.45
                 };
                 var socket = new System.Windows.Shapes.Rectangle
                 {
@@ -179,6 +191,15 @@ public partial class MainWindow : Window
                 };
                 System.Windows.Controls.Canvas.SetLeft(socket, 1.9);
                 System.Windows.Controls.Canvas.SetTop(socket, 7.15);
+                var halo = new System.Windows.Shapes.Ellipse
+                {
+                    Width = 19,
+                    Height = 19,
+                    Fill = halos[i % halos.Length]
+                };
+                System.Windows.Controls.Canvas.SetLeft(halo, -6);
+                System.Windows.Controls.Canvas.SetTop(halo, -6);
+                bulb.Children.Add(halo);
                 bulb.Children.Add(glass);
                 bulb.Children.Add(socket);
                 GarlandCanvas.Children.Add(bulb);
@@ -285,14 +306,15 @@ public partial class MainWindow : Window
                 continue;
 
             bool selected = index == navigationIndex;
-            button.Background = new System.Windows.Media.SolidColorBrush(
-                selected
-                    ? System.Windows.Media.Color.FromRgb(57, 54, 80)
-                    : System.Windows.Media.Colors.Transparent);
+            button.Background = selected
+                ? (System.Windows.Media.Brush)FindResource("NavSelectedBrush")
+                : System.Windows.Media.Brushes.Transparent;
+            button.BorderBrush = selected
+                ? (System.Windows.Media.Brush)FindResource("NavSelectedOutline")
+                : System.Windows.Media.Brushes.Transparent;
             button.Foreground = selected
                 ? System.Windows.Media.Brushes.White
-                : new System.Windows.Media.SolidColorBrush(
-                    System.Windows.Media.Color.FromRgb(160, 174, 197));
+                : (System.Windows.Media.Brush)FindResource("SecondaryBrush");
         }
     }
     private void AnimateSelectedPage()
@@ -883,7 +905,8 @@ public partial class MainWindow : Window
         if (!loadingSettings)
         {
             settings.Intensity = (int)IntensitySlider.Value;
-            SaveSettings();
+            sliderSaveTimer.Stop();
+            sliderSaveTimer.Start();
         }
     }
 
@@ -905,7 +928,8 @@ public partial class MainWindow : Window
         if (!loadingSettings)
         {
             settings.Speed = SpeedSlider.Value;
-            SaveSettings();
+            sliderSaveTimer.Stop();
+            sliderSaveTimer.Start();
         }
     }
 
@@ -1221,6 +1245,7 @@ public partial class MainWindow : Window
 
     private void SaveSettings()
     {
+        sliderSaveTimer.Stop();
         SettingsManager.Save(settings);
     }
 
@@ -1229,6 +1254,7 @@ public partial class MainWindow : Window
     private void ExitApplication()
     {
         allowExit = true;
+        if (sliderSaveTimer.IsEnabled) SaveSettings();
 
         StopSnow();
         StopRain();

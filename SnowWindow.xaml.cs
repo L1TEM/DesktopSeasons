@@ -184,7 +184,6 @@ public partial class SnowWindow : Window
         {
             var visual = CreateVisual(i);
             visual.Visibility = Visibility.Collapsed;
-            SnowCanvas.Children.Add(visual);
 
             var particle = new SnowParticle
             {
@@ -196,15 +195,8 @@ public partial class SnowWindow : Window
                 Phase = random.NextDouble() * Math.PI * 2
             };
 
-            if (snowStyle == 2 && visual is TextBlock flake)
-            {
-                flake.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
-                flake.RenderTransform = particle.Rotation;
-            }
-
             particles.Add(particle);
-            Canvas.SetLeft(visual, particle.X);
-            Canvas.SetTop(visual, particle.Y);
+            AttachVisual(particle, visual);
         }
     }
 
@@ -221,20 +213,24 @@ public partial class SnowWindow : Window
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
-            particle.Element = visual;
-            if (snowStyle == 2 && visual is TextBlock flake)
-            {
-                flake.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
-                flake.RenderTransform = particle.Rotation;
-            }
-            else
-            {
-                visual.RenderTransform = Transform.Identity;
-            }
-            SnowCanvas.Children.Add(visual);
-            Canvas.SetLeft(visual, particle.X);
-            Canvas.SetTop(visual, particle.Y);
+            AttachVisual(particle, visual);
         }
+    }
+
+    private void AttachVisual(SnowParticle particle, FrameworkElement visual)
+    {
+        particle.Element = visual;
+        particle.Position.X = particle.X;
+        particle.Position.Y = particle.Y;
+        var transforms = new TransformGroup();
+        if (snowStyle == 2)
+        {
+            visual.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
+            transforms.Children.Add(particle.Rotation);
+        }
+        transforms.Children.Add(particle.Position);
+        visual.RenderTransform = transforms;
+        SnowCanvas.Children.Add(visual);
     }
 
     private void UpdateParticleVisibility()
@@ -287,8 +283,8 @@ public partial class SnowWindow : Window
             if (particle.X > Width) particle.X = 0;
             if (particle.X < 0) particle.X = Width;
 
-            Canvas.SetLeft(particle.Element, particle.X);
-            Canvas.SetTop(particle.Element, particle.Y);
+            particle.Position.X = particle.X;
+            particle.Position.Y = particle.Y;
 
             if (snowStyle == 2)
                 particle.Rotation.Angle = (particle.Phase * 25) % 360;
@@ -313,6 +309,7 @@ public partial class SnowWindow : Window
         public FrameworkElement Element = null!;
         public double X, Y, BaseSpeed, Drift, Phase;
         public readonly RotateTransform Rotation = new();
+        public readonly TranslateTransform Position = new();
     }
 
     private const int GWL_EXSTYLE = -20;

@@ -83,7 +83,13 @@ public partial class LeavesWindow : Window
             p.Rotation = new RotateTransform();
             p.Shape = CreateVisual(p);
             p.Shape.Visibility = i < ActiveCount ? Visibility.Visible : Visibility.Collapsed;
-            LeavesCanvas.Children.Add(p.Shape); Canvas.SetLeft(p.Shape, p.X); Canvas.SetTop(p.Shape, p.Y);
+            var transforms = new TransformGroup();
+            transforms.Children.Add(p.Shape.RenderTransform);
+            p.Position.X = p.X;
+            p.Position.Y = p.Y;
+            transforms.Children.Add(p.Position);
+            p.Shape.RenderTransform = transforms;
+            LeavesCanvas.Children.Add(p.Shape);
         }
     }
 
@@ -101,7 +107,8 @@ public partial class LeavesWindow : Window
             if (leavesStyle != 0) p.Rotation.Angle += p.RotationSpeed * speedMultiplier * frameScale;
             if (p.Y > h + 30) { p.Y = -30; p.X = random.NextDouble() * w; }
             if (p.X < -30) p.X = w + 20; if (p.X > w + 30) p.X = -20;
-            Canvas.SetLeft(p.Shape, p.X); Canvas.SetTop(p.Shape, p.Y);
+            p.Position.X = p.X;
+            p.Position.Y = p.Y;
         }
     }
 
@@ -109,5 +116,5 @@ public partial class LeavesWindow : Window
     private const int GWL_EXSTYLE = -20, WS_EX_TRANSPARENT = 0x20, WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80;
     [DllImport("user32.dll", EntryPoint = "GetWindowLong", SetLastError = true)] private static extern int GetWindowLong(IntPtr h, int n);
     [DllImport("user32.dll", EntryPoint = "SetWindowLong", SetLastError = true)] private static extern int SetWindowLong(IntPtr h, int n, int v);
-    private sealed class LeafParticle { public FrameworkElement Shape = null!; public RotateTransform Rotation = new(); public Color Color; public double X,Y,Fall,Drift,Phase,RotationSpeed,Size; }
+    private sealed class LeafParticle { public FrameworkElement Shape = null!; public RotateTransform Rotation = new(); public readonly TranslateTransform Position = new(); public Color Color; public double X,Y,Fall,Drift,Phase,RotationSpeed,Size; }
 }

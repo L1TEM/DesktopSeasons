@@ -76,7 +76,13 @@ public partial class SakuraWindow : Window
             var p = particles[i];
             p.Rotation = new RotateTransform(); p.Shape = CreateVisual(p);
             p.Shape.Visibility = i < ActiveCount ? Visibility.Visible : Visibility.Collapsed;
-            SakuraCanvas.Children.Add(p.Shape); Canvas.SetLeft(p.Shape, p.X); Canvas.SetTop(p.Shape, p.Y);
+            var transforms = new TransformGroup();
+            transforms.Children.Add(p.Shape.RenderTransform);
+            p.Position.X = p.X;
+            p.Position.Y = p.Y;
+            transforms.Children.Add(p.Position);
+            p.Shape.RenderTransform = transforms;
+            SakuraCanvas.Children.Add(p.Shape);
         }
     }
 
@@ -94,7 +100,8 @@ public partial class SakuraWindow : Window
             if (sakuraStyle != 0) p.Rotation.Angle += p.Spin * speedMultiplier * frameScale;
             if (p.Y > h + 25) { p.Y = -20; p.X = random.NextDouble() * w; }
             if (p.X < -25) p.X = w + 15; if (p.X > w + 25) p.X = -15;
-            Canvas.SetLeft(p.Shape, p.X); Canvas.SetTop(p.Shape, p.Y);
+            p.Position.X = p.X;
+            p.Position.Y = p.Y;
         }
     }
 
@@ -102,5 +109,5 @@ public partial class SakuraWindow : Window
     private const int GWL_EXSTYLE = -20, WS_EX_TRANSPARENT = 0x20, WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80;
     [DllImport("user32.dll", EntryPoint = "GetWindowLong", SetLastError = true)] private static extern int GetWindowLong(IntPtr h, int n);
     [DllImport("user32.dll", EntryPoint = "SetWindowLong", SetLastError = true)] private static extern int SetWindowLong(IntPtr h, int n, int v);
-    private sealed class PetalParticle { public FrameworkElement Shape = null!; public RotateTransform Rotation = new(); public Color Color; public double X,Y,Fall,Drift,Phase,Spin; }
+    private sealed class PetalParticle { public FrameworkElement Shape = null!; public RotateTransform Rotation = new(); public readonly TranslateTransform Position = new(); public Color Color; public double X,Y,Fall,Drift,Phase,Spin; }
 }

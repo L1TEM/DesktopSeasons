@@ -17,12 +17,29 @@
 
         <!-- Палитра -->
         <SolidColorBrush x:Key="BackgroundBrush" Color="#151A26"/>
-        <SolidColorBrush x:Key="SidebarBrush" Color="#1E2635"/>
-        <SolidColorBrush x:Key="PanelBrush" Color="#202838"/>
-        <SolidColorBrush x:Key="CardBrush" Color="#273244"/>
-        <SolidColorBrush x:Key="BorderBrush" Color="#344258"/>
+        <LinearGradientBrush x:Key="SidebarBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#262C41" Offset="0"/>
+            <GradientStop Color="#1C2332" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="PanelBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#222A3C" Offset="0"/>
+            <GradientStop Color="#1B2231" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="HeaderBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#2C2940" Offset="0"/>
+            <GradientStop Color="#232A3B" Offset="0.48"/>
+            <GradientStop Color="#1B2333" Offset="1"/>
+        </LinearGradientBrush>
+        <SolidColorBrush x:Key="CardBrush" Color="#2A3448"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#3B465F"/>
         <SolidColorBrush x:Key="AccentBrush" Color="#8877F7"/>
         <SolidColorBrush x:Key="AccentHoverBrush" Color="#9A8BFF"/>
+        <SolidColorBrush x:Key="NavSelectedBrush" Color="#3C3558"/>
+        <SolidColorBrush x:Key="NavSelectedOutline" Color="#665591"/>
+        <LinearGradientBrush x:Key="ActionBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#6854CF" Offset="0"/>
+            <GradientStop Color="#5446AB" Offset="1"/>
+        </LinearGradientBrush>
         <SolidColorBrush x:Key="TextBrush" Color="#F0F2F7"/>
         <SolidColorBrush x:Key="SecondaryBrush" Color="#A0AEC5"/>
 
@@ -227,12 +244,13 @@
         <Style x:Key="NavigationButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#A0AEC5"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Height" Value="50"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Height" Value="44"/>
             <Setter Property="Margin" Value="0,3"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="Padding" Value="15,0"/>
-            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="11,0"/>
+            <Setter Property="FontSize" Value="13"/>
             <Setter Property="Cursor" Value="Hand"/>
 
             <Setter Property="Template">
@@ -240,7 +258,9 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="NavBorder"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="14"
+                                CornerRadius="11"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
                                 RenderTransformOrigin="0.5,0.5">
                             <Border.RenderTransform>
                                 <TranslateTransform X="0"/>
@@ -303,7 +323,7 @@
 
         <!-- Основная кнопка -->
         <Style x:Key="ActionButton" TargetType="Button">
-            <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Background" Value="{StaticResource ActionBrush}"/>
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Height" Value="50"/>
@@ -589,7 +609,7 @@
 
             <!-- Верхняя панель -->
             <Border Grid.Row="0"
-                    Background="#1B2230"
+                    Background="{StaticResource HeaderBrush}"
                     CornerRadius="24,24,0,0"
                     MouseDown="TitleBar_MouseDown">
 
@@ -613,7 +633,7 @@
                                    Margin="0,0,0,0"/>
 
                         <Border Background="#302B4B" BorderBrush="#514A7A" BorderThickness="1" CornerRadius="9" Padding="9,4" Margin="12,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="1.3.2 BETA" Foreground="#C6BDFF" FontSize="9" FontWeight="Bold"/>
+                            <TextBlock Text="1.3.3 BETA" Foreground="#C6BDFF" FontSize="9" FontWeight="Bold"/>
                         </Border>
 
                     </StackPanel>
@@ -644,7 +664,7 @@
 
             <!-- Основная область -->
             <Grid Grid.Row="1"
-                  Margin="9">
+                  Margin="10,14,10,9">
 
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="184"/>
@@ -702,7 +722,8 @@
                             <Button Content="🏠    Главная"
                                     Tag="0"
                                     Style="{StaticResource NavigationButton}"
-                                    Background="#393650"
+                                    Background="{StaticResource NavSelectedBrush}"
+                                    BorderBrush="{StaticResource NavSelectedOutline}"
                                     Foreground="White"
                                     Click="Navigate_Click"/>
 
@@ -736,7 +757,7 @@
                                     Background="#3A4353"
                                     Margin="0,0,0,14"/>
 
-                            <TextBlock Text="Версия 1.3.2 Beta"
+                            <TextBlock Text="Версия 1.3.3 Beta"
                                        Foreground="#8493AC"
                                        FontSize="10"
                                        FontWeight="Bold"/>
@@ -792,8 +813,8 @@
 
                                     <TextBlock Text="Главная"
                                                Foreground="{StaticResource TextBrush}"
-                                               FontSize="25"
-                                               FontWeight="Bold"/>
+                                               FontSize="26"
+                                               FontWeight="SemiBold"/>
 
                                     <TextBlock Text="Управление атмосферой рабочего стола"
                                                Foreground="{StaticResource SecondaryBrush}"
@@ -964,12 +985,12 @@
 
                                     <TextBlock Text="Оформление"
                                                Foreground="{StaticResource TextBrush}"
-                                               FontSize="25"
-                                               FontWeight="Bold"/>
+                                               FontSize="26"
+                                               FontWeight="SemiBold"/>
 
                                     <TextBlock Text="Выбери атмосферу рабочего стола"
                                                Foreground="{StaticResource SecondaryBrush}"
-                                               Margin="0,7,0,25"/>
+                                               Margin="0,6,0,18"/>
 
                                     <!-- Атмосфера -->
                                     <Button Style="{StaticResource EffectCardButton}"
@@ -1135,12 +1156,12 @@
 
                                     <TextBlock Text="Производительность"
                                                Foreground="{StaticResource TextBrush}"
-                                               FontSize="25"
-                                               FontWeight="Bold"/>
+                                               FontSize="26"
+                                               FontWeight="SemiBold"/>
 
                                     <TextBlock Text="Оптимизация работы приложения"
                                                Foreground="{StaticResource SecondaryBrush}"
-                                               Margin="0,7,0,25"/>
+                                               Margin="0,6,0,18"/>
 
                                     <Border Style="{StaticResource CardStyle}"
                                             Padding="18"
@@ -1226,12 +1247,12 @@
 
                                     <TextBlock Text="Инфо"
                                                Foreground="{StaticResource TextBrush}"
-                                               FontSize="25"
-                                               FontWeight="Bold"/>
+                                               FontSize="26"
+                                               FontWeight="SemiBold"/>
 
                                     <TextBlock Text="Информация о Wseasons"
                                                Foreground="{StaticResource SecondaryBrush}"
-                                               Margin="0,7,0,25"/>
+                                               Margin="0,6,0,18"/>
 
                                     <Border Style="{StaticResource CardStyle}"
                                             Padding="24"
@@ -1245,7 +1266,7 @@
                                                        FontSize="18"
                                                        FontWeight="SemiBold"/>
 
-                                            <TextBlock Text="Версия 1.3.2 Beta"
+                                            <TextBlock Text="Версия 1.3.3 Beta"
                                                        Foreground="{StaticResource SecondaryBrush}"
                                                        Margin="0,8,0,0"/>
 
@@ -1294,12 +1315,12 @@
 
                                     <TextBlock Text="Настройки"
                                                Foreground="{StaticResource TextBrush}"
-                                               FontSize="25"
-                                               FontWeight="Bold"/>
+                                               FontSize="26"
+                                               FontWeight="SemiBold"/>
 
                                     <TextBlock Text="Параметры приложения"
                                                Foreground="{StaticResource SecondaryBrush}"
-                                               Margin="0,7,0,25"/>
+                                               Margin="0,6,0,18"/>
 
                                     <Border Style="{StaticResource CardStyle}">
 
@@ -1454,11 +1475,11 @@
                                 <StackPanel>
                                     <TextBlock Text="Питомцы"
                                                Foreground="{StaticResource TextBrush}"
-                                               FontSize="25"
-                                               FontWeight="Bold"/>
+                                               FontSize="26"
+                                               FontWeight="SemiBold"/>
                                     <TextBlock Text="Живые персонажи на рабочем столе"
                                                Foreground="{StaticResource SecondaryBrush}"
-                                               Margin="0,7,0,25"/>
+                                               Margin="0,6,0,18"/>
 
                                     <Border Style="{StaticResource CardStyle}" Margin="0,0,0,4">
                                         <Grid>
@@ -1472,7 +1493,7 @@
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="Ратник" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/>
-                                                <TextBlock Text="Версия 1.3.2 Beta" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,5,0,0"/>
+                                                <TextBlock Text="Версия 1.3.3 Beta" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,5,0,0"/>
                                             </StackPanel>
                                             <ToggleButton x:Name="CatToggleButton" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="CatToggle_Checked" Unchecked="CatToggle_Unchecked"/>
                                         </Grid>

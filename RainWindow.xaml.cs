@@ -57,28 +57,34 @@ public partial class RainWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        EnableClickThrough(); timer.Tick += UpdateRain; UpdateTimerInterval(); CreateParticles(); initialized = true; UpdateParticleVisibility();
+        EnableClickThrough(); timer.Tick += UpdateRain; UpdateTimerInterval(); initialized = true; UpdateParticleVisibility();
         if (EffectiveParticleCount > 0 && !paused && !timer.IsEnabled) timer.Start();
     }
 
     private void UpdateTimerInterval() { timer.Interval = TimeSpan.FromMilliseconds(1000.0 / EffectiveFps); if (initialized && EffectiveParticleCount > 0 && !paused && !timer.IsEnabled) timer.Start(); }
 
-    private void CreateParticles()
+    private void EnsureParticleCapacity()
     {
-        for (int i = 0; i < MaxParticles; i++)
+        while (particles.Count < EffectiveParticleCount)
         {
             var dot = new Ellipse { Fill = DotBrush, Visibility = Visibility.Collapsed };
             var main = new Line { Stroke = MainBrush, StrokeThickness = 1.0, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Visibility = Visibility.Collapsed };
             var glow = new Line { Stroke = GlowBrush, StrokeThickness = 3.0, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Visibility = Visibility.Collapsed };
             RainCanvas.Children.Add(dot); RainCanvas.Children.Add(glow); RainCanvas.Children.Add(main);
             var p = new RainParticle { Dot = dot, Main = main, Glow = glow, X = random.NextDouble() * Width, Y = random.NextDouble() * Height, Length = random.Next(13, 27), BaseSpeed = random.NextDouble() * 1.1 + .25, Drift = random.NextDouble() * .45 - .225, Opacity = random.NextDouble() * .45 + .35, Phase = random.NextDouble() * Math.PI * 2 };
-            particles.Add(p); PositionParticle(p);
+            dot.RenderTransform = p.Position;
+            main.RenderTransform = p.Position;
+            glow.RenderTransform = p.Position;
+            particles.Add(p);
+            ConfigureParticle(p);
+            PositionParticle(p);
         }
-        UpdateStyle();
     }
 
     private void UpdateParticleVisibility()
     {
+        if (!initialized) return;
+        EnsureParticleCapacity();
         for (int i = 0; i < particles.Count; i++) ApplyVisibility(particles[i], i < EffectiveParticleCount);
         if (EffectiveParticleCount == 0 || paused) timer.Stop(); else if (initialized && !timer.IsEnabled) timer.Start();
     }
@@ -96,25 +102,32 @@ public partial class RainWindow : Window
         for (int i = 0; i < particles.Count; i++)
         {
             var p = particles[i];
-            if (rainStyle == 0)
-            {
-                double size = random.NextDouble() * 3.0 + 1.0;
-                p.Dot.Width = size; p.Dot.Height = size; p.Dot.Opacity = random.NextDouble() * .55 + .25;
-                p.Length = size; p.Main.StrokeThickness = 1; p.Glow.StrokeThickness = 1;
-                p.BaseSpeed = random.NextDouble() * 1.1 + .25; p.Drift = random.NextDouble() * .45 - .225;
-            }
-            else
-            {
-                p.Length = rainStyle == 1 ? random.Next(13, 27) : random.Next(22, 42);
-                p.Main.StrokeThickness = rainStyle == 1 ? 1.0 : 1.4;
-                p.Main.Opacity = rainStyle == 1 ? p.Opacity : Math.Min(1, p.Opacity + .15);
-                p.Glow.StrokeThickness = rainStyle == 2 ? 3.2 : 1.0;
-                p.BaseSpeed = random.NextDouble() * (rainStyle == 1 ? 8 : 11) + (rainStyle == 1 ? 5 : 7);
-                p.Drift = random.NextDouble() * 1.2 + .5;
-            }
+            ConfigureParticle(p);
             ApplyVisibility(p, i < EffectiveParticleCount);
             PositionParticle(p);
         }
+    }
+
+    private void ConfigureParticle(RainParticle p)
+    {
+        if (rainStyle == 0)
+        {
+            double size = random.NextDouble() * 3.0 + 1.0;
+            p.Dot.Width = size; p.Dot.Height = size; p.Dot.Opacity = random.NextDouble() * .55 + .25;
+            p.Length = size; p.Main.StrokeThickness = 1; p.Glow.StrokeThickness = 1;
+            p.BaseSpeed = random.NextDouble() * 1.1 + .25; p.Drift = random.NextDouble() * .45 - .225;
+        }
+        else
+        {
+            p.Length = rainStyle == 1 ? random.Next(13, 27) : random.Next(22, 42);
+            p.Main.StrokeThickness = rainStyle == 1 ? 1.0 : 1.4;
+            p.Main.Opacity = rainStyle == 1 ? p.Opacity : Math.Min(1, p.Opacity + .15);
+            p.Glow.StrokeThickness = rainStyle == 2 ? 3.2 : 1.0;
+            p.BaseSpeed = random.NextDouble() * (rainStyle == 1 ? 8 : 11) + (rainStyle == 1 ? 5 : 7);
+            p.Drift = random.NextDouble() * 1.2 + .5;
+        }
+        p.Main.X2 = p.Glow.X2 = p.Length * .18;
+        p.Main.Y2 = p.Glow.Y2 = p.Length;
     }
 
     private void UpdateRain(object? sender, EventArgs e)
@@ -134,17 +147,15 @@ public partial class RainWindow : Window
         }
     }
 
-    private void PositionParticle(RainParticle p)
+    private static void PositionParticle(RainParticle p)
     {
-        Canvas.SetLeft(p.Dot, p.X); Canvas.SetTop(p.Dot, p.Y);
-        double endX = p.X + p.Length * .18, endY = p.Y + p.Length;
-        p.Main.X1 = p.X; p.Main.Y1 = p.Y; p.Main.X2 = endX; p.Main.Y2 = endY;
-        p.Glow.X1 = p.X; p.Glow.Y1 = p.Y; p.Glow.X2 = endX; p.Glow.Y2 = endY;
+        p.Position.X = p.X;
+        p.Position.Y = p.Y;
     }
 
     private void EnableClickThrough() { IntPtr hwnd = new WindowInteropHelper(this).Handle; int style = GetWindowLong(hwnd, GWL_EXSTYLE); SetWindowLong(hwnd, GWL_EXSTYLE, style | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW); }
     private void OnClosed(object? sender, EventArgs e) { timer.Stop(); timer.Tick -= UpdateRain; }
-    private sealed class RainParticle { public Ellipse Dot = null!; public Line Main = null!; public Line Glow = null!; public double X, Y, Length, BaseSpeed, Drift, Opacity, Phase; }
+    private sealed class RainParticle { public readonly TranslateTransform Position = new(); public Ellipse Dot = null!; public Line Main = null!; public Line Glow = null!; public double X, Y, Length, BaseSpeed, Drift, Opacity, Phase; }
     private const int GWL_EXSTYLE = -20, WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80;
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hwnd, int index);
     [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
