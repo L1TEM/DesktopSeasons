@@ -133,7 +133,10 @@ public partial class SnowWindow : Window
             timer.Start();
     }
 
-    private FrameworkElement CreateVisual(int index)
+    private static readonly DrawingImage NormalArtwork = WeatherArtwork.Snowflake(detailed: false);
+    private static readonly DrawingImage DetailedArtwork = WeatherArtwork.Snowflake(detailed: true);
+
+    private FrameworkElement CreateVisual()
     {
         double size;
         FrameworkElement element;
@@ -161,17 +164,12 @@ public partial class SnowWindow : Window
                 ? random.NextDouble() * 0.45 + 0.45
                 : random.NextDouble() * 0.3 + 0.65;
 
-            element = new TextBlock
+            element = new System.Windows.Controls.Image
             {
-                Text = "❄",
-                FontFamily = new System.Windows.Media.FontFamily("Segoe UI Symbol"),
-                FontSize = size,
-                Foreground = SnowBrush,
+                Source = snowStyle == 2 ? DetailedArtwork : NormalArtwork,
                 Opacity = opacity,
-                Width = size * 1.25,
-                Height = size * 1.25,
-                TextAlignment = TextAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
+                Width = size,
+                Height = size
             };
         }
 
@@ -182,7 +180,7 @@ public partial class SnowWindow : Window
     {
         for (int i = 0; i < MaxParticles; i++)
         {
-            var visual = CreateVisual(i);
+            var visual = CreateVisual();
             visual.Visibility = Visibility.Collapsed;
 
             var particle = new SnowParticle
@@ -207,7 +205,7 @@ public partial class SnowWindow : Window
         for (int i = 0; i < particles.Count; i++)
         {
             var particle = particles[i];
-            var visual = CreateVisual(i);
+            var visual = CreateVisual();
 
             visual.Visibility = i < EffectiveParticleCount
                 ? Visibility.Visible
@@ -223,7 +221,7 @@ public partial class SnowWindow : Window
         particle.Position.X = particle.X;
         particle.Position.Y = particle.Y;
         var transforms = new TransformGroup();
-        if (snowStyle == 2)
+        if (snowStyle != 0)
         {
             visual.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
             transforms.Children.Add(particle.Rotation);
@@ -267,12 +265,21 @@ public partial class SnowWindow : Window
 
             particle.Phase += 0.025 * speedMultiplier * frameScale;
 
-            double sway = snowStyle == 0
-                ? 0
-                : Math.Sin(particle.Phase) * (snowStyle == 2 ? 0.65 : 0.35);
-
-            particle.Y += particle.BaseSpeed * speedMultiplier * frameScale;
-            particle.X += (particle.Drift + sway) * speedMultiplier * frameScale;
+            if (snowStyle == 0)
+            {
+                particle.Y += particle.BaseSpeed * speedMultiplier * frameScale;
+                particle.X += particle.Drift * speedMultiplier * frameScale;
+            }
+            else
+            {
+                bool detailed = snowStyle == 2;
+                double sway = Math.Sin(particle.Phase * 1.45);
+                double drift = Math.Cos(particle.Phase * .67);
+                double step = speedMultiplier * frameScale;
+                particle.Y += particle.BaseSpeed * (1 + drift * .2) * step;
+                particle.X += (particle.Drift + sway * (detailed ? .93 : .57)) * step;
+                particle.Rotation.Angle = (particle.Phase * (detailed ? 39 : 22) + sway * 13) % 360;
+            }
 
             if (particle.Y > Height)
             {
@@ -285,9 +292,6 @@ public partial class SnowWindow : Window
 
             particle.Position.X = particle.X;
             particle.Position.Y = particle.Y;
-
-            if (snowStyle == 2)
-                particle.Rotation.Angle = (particle.Phase * 25) % 360;
         }
     }
 

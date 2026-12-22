@@ -3,6 +3,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ShowInTaskbar="False" Topmost="True" ResizeMode="NoResize"
-        Focusable="False">
+        ShowActivated="False" Focusable="False">
     <Canvas x:Name="CatCanvas" IsHitTestVisible="False" />
 </Window>

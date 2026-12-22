@@ -12,7 +12,8 @@ public class AppSettings
     public bool AutoStart { get; set; }
     public int TargetFps { get; set; } = 60;
     public bool LowResourceMode { get; set; }
-    public bool SnowPaused { get; set; }
+    public bool PauseInFullscreen { get; set; } = true;
+    public bool PawCursor { get; set; }
 
     public string ActiveWeather { get; set; } = "Snow";
     public bool WeatherEnabled { get; set; } = false;
@@ -58,13 +59,16 @@ public static class SettingsManager
         }
     }
 
+    private static readonly JsonSerializerOptions SaveOptions = new() { WriteIndented = true };
+
     public static void Save(AppSettings settings)
     {
+        string tempPath = Path.Combine(FolderPath, Path.GetRandomFileName());
         try
         {
             Directory.CreateDirectory(FolderPath);
-            string tempPath = FilePath + ".tmp";
-            string json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+
+            string json = JsonSerializer.Serialize(settings, SaveOptions);
             File.WriteAllText(tempPath, json);
             if (File.Exists(FilePath)) File.Replace(tempPath, FilePath, null);
             else File.Move(tempPath, FilePath);
@@ -72,7 +76,7 @@ public static class SettingsManager
         catch
         {
             // Settings failures must not terminate the app.
-            try { if (File.Exists(FilePath + ".tmp")) File.Delete(FilePath + ".tmp"); } catch { }
+            try { File.Delete(tempPath); } catch { }
         }
     }
 }

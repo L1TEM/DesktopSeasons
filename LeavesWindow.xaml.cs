@@ -21,6 +21,11 @@ public partial class LeavesWindow : Window
     private double speedMultiplier = 1;
     private bool initialized, paused, lowResourceMode;
     private static readonly Color[] LeafColors = { Color.FromRgb(218,150,48), Color.FromRgb(238,100,43), Color.FromRgb(177,70,42), Color.FromRgb(202,177,62), Color.FromRgb(139,91,47) };
+    private static readonly DrawingImage[] NormalArtwork =
+        Array.ConvertAll(LeafColors, color => WeatherArtwork.Leaf(color, detailed: false));
+    private static readonly DrawingImage[] DetailedArtwork =
+        Array.ConvertAll(LeafColors, color => WeatherArtwork.Leaf(color, detailed: true));
+
 
     public int Intensity { get => intensity; set { intensity = Math.Clamp(value, 0, MaxParticles); UpdateVisibility(); } }
     public double SpeedMultiplier { get => speedMultiplier; set => speedMultiplier = Math.Clamp(value, .3, 3.0); }
@@ -59,15 +64,24 @@ public partial class LeavesWindow : Window
         {
             double size = random.NextDouble() * 3.0 + 1.0;
             element = new Ellipse { Width = size, Height = size, Fill = new SolidColorBrush(p.Color), Opacity = random.NextDouble() * .55 + .25 };
-            p.Size = 1;
         }
         else
         {
-            double scale = leavesStyle == 1 ? p.Size : p.Size * 1.45;
-            var leaf = new Polygon { Points = new PointCollection { new System.Windows.Point(0,0), new System.Windows.Point(9,4), new System.Windows.Point(18,0), new System.Windows.Point(14,11), new System.Windows.Point(9,16), new System.Windows.Point(4,11) }, Fill = new SolidColorBrush(p.Color), Stroke = new SolidColorBrush(Color.FromArgb(70,80,40,10)), StrokeThickness = .5, Opacity = leavesStyle == 1 ? random.NextDouble() * .35 + .6 : random.NextDouble() * .25 + .72 };
-            leaf.RenderTransformOrigin = new System.Windows.Point(.5,.5);
-            leaf.RenderTransform = new TransformGroup { Children = new TransformCollection { new ScaleTransform(scale, scale), p.Rotation } };
-            element = leaf;
+            bool detailed = leavesStyle == 2;
+            double size = p.Size * (detailed ? 23 : 17);
+            int paletteIndex = Array.IndexOf(LeafColors, p.Color);
+            element = new System.Windows.Controls.Image
+            {
+                Source = (detailed ? DetailedArtwork : NormalArtwork)[paletteIndex],
+                Width = size,
+                Height = size * 1.17,
+                Opacity = detailed ? .75 + random.NextDouble() * .23 : .62 + random.NextDouble() * .33,
+                RenderTransformOrigin = new System.Windows.Point(.5, .5),
+                RenderTransform = new TransformGroup
+                {
+                    Children = new TransformCollection { p.Fold, p.Rotation }
+                }
+            };
         }
         element.Visibility = Visibility.Collapsed;
         return element;
@@ -101,10 +115,24 @@ public partial class LeavesWindow : Window
         double frameScale = 30.0 / ActiveFps;
         for (int i = 0; i < ActiveCount; i++)
         {
-            var p = particles[i]; p.Phase += .025 * speedMultiplier * frameScale;
-            double sway = leavesStyle == 0 ? 0 : Math.Sin(p.Phase) * (leavesStyle == 2 ? .65 : .35);
-            p.Y += p.Fall * speedMultiplier * frameScale; p.X += (p.Drift + sway) * speedMultiplier * frameScale;
-            if (leavesStyle != 0) p.Rotation.Angle += p.RotationSpeed * speedMultiplier * frameScale;
+            var p = particles[i];
+            double step = speedMultiplier * frameScale;
+            p.Phase += .025 * speedMultiplier * frameScale;
+            if (leavesStyle == 0)
+            {
+                p.Y += p.Fall * speedMultiplier * frameScale;
+                p.X += p.Drift * speedMultiplier * frameScale;
+            }
+            else
+            {
+                bool detailed = leavesStyle == 2;
+                double flutter = Math.Sin(p.Phase * 2.1);
+                double roll = Math.Cos(p.Phase * 2.1);
+                p.X += (p.Drift + flutter * (detailed ? 1.35 : .75)) * step;
+                p.Y += p.Fall * (1 + roll * .25) * step;
+                p.Rotation.Angle = (p.Rotation.Angle + p.RotationSpeed * .42 * step + roll * .65 * step) % 360;
+                p.Fold.ScaleX = 1 - (detailed ? .53 : .22) * (1 - Math.Abs(roll));
+            }
             if (p.Y > h + 30) { p.Y = -30; p.X = random.NextDouble() * w; }
             if (p.X < -30) p.X = w + 20; if (p.X > w + 30) p.X = -20;
             p.Position.X = p.X;
@@ -116,5 +144,5 @@ public partial class LeavesWindow : Window
     private const int GWL_EXSTYLE = -20, WS_EX_TRANSPARENT = 0x20, WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80;
     [DllImport("user32.dll", EntryPoint = "GetWindowLong", SetLastError = true)] private static extern int GetWindowLong(IntPtr h, int n);
     [DllImport("user32.dll", EntryPoint = "SetWindowLong", SetLastError = true)] private static extern int SetWindowLong(IntPtr h, int n, int v);
-    private sealed class LeafParticle { public FrameworkElement Shape = null!; public RotateTransform Rotation = new(); public readonly TranslateTransform Position = new(); public Color Color; public double X,Y,Fall,Drift,Phase,RotationSpeed,Size; }
+    private sealed class LeafParticle { public FrameworkElement Shape = null!; public RotateTransform Rotation = new(); public readonly TranslateTransform Position = new(); public readonly ScaleTransform Fold = new(); public Color Color; public double X,Y,Fall,Drift,Phase,RotationSpeed,Size; }
 }

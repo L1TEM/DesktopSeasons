@@ -25,8 +25,9 @@ public partial class RainWindow : Window
     private bool initialized, paused, lowResourceMode;
 
     private static readonly SolidColorBrush DotBrush = CreateFrozenBrush(Color.FromRgb(190, 215, 245));
-    private static readonly SolidColorBrush MainBrush = CreateFrozenBrush(Color.FromArgb(150, 190, 215, 245));
-    private static readonly SolidColorBrush GlowBrush = CreateFrozenBrush(Color.FromArgb(35, 155, 195, 245));
+    private static readonly DrawingImage NormalArtwork = WeatherArtwork.Raindrop(detailed: false);
+    private static readonly DrawingImage DetailedArtwork = WeatherArtwork.Raindrop(detailed: true);
+    private const double SplashDuration = 5.5;
 
     private static SolidColorBrush CreateFrozenBrush(Color color)
     {
@@ -68,13 +69,26 @@ public partial class RainWindow : Window
         while (particles.Count < EffectiveParticleCount)
         {
             var dot = new Ellipse { Fill = DotBrush, Visibility = Visibility.Collapsed };
-            var main = new Line { Stroke = MainBrush, StrokeThickness = 1.0, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Visibility = Visibility.Collapsed };
-            var glow = new Line { Stroke = GlowBrush, StrokeThickness = 3.0, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Visibility = Visibility.Collapsed };
-            RainCanvas.Children.Add(dot); RainCanvas.Children.Add(glow); RainCanvas.Children.Add(main);
-            var p = new RainParticle { Dot = dot, Main = main, Glow = glow, X = random.NextDouble() * Width, Y = random.NextDouble() * Height, Length = random.Next(13, 27), BaseSpeed = random.NextDouble() * 1.1 + .25, Drift = random.NextDouble() * .45 - .225, Opacity = random.NextDouble() * .45 + .35, Phase = random.NextDouble() * Math.PI * 2 };
+            var drop = new System.Windows.Controls.Image { Stretch = Stretch.Fill, Visibility = Visibility.Collapsed };
+            var p = new RainParticle
+            {
+                Dot = dot,
+                Drop = drop,
+                X = random.NextDouble() * Width,
+                Y = random.NextDouble() * Height,
+                Length = random.Next(13, 27),
+                BaseSpeed = random.NextDouble() * 1.1 + .25,
+                Drift = random.NextDouble() * .45 - .225,
+                Opacity = random.NextDouble() * .45 + .35,
+                Phase = random.NextDouble() * Math.PI * 2
+            };
             dot.RenderTransform = p.Position;
-            main.RenderTransform = p.Position;
-            glow.RenderTransform = p.Position;
+            drop.RenderTransform = new TransformGroup
+            {
+                Children = new TransformCollection { p.Wind, p.Position }
+            };
+            RainCanvas.Children.Add(dot);
+            RainCanvas.Children.Add(drop);
             particles.Add(p);
             ConfigureParticle(p);
             PositionParticle(p);
@@ -92,8 +106,7 @@ public partial class RainWindow : Window
     private void ApplyVisibility(RainParticle p, bool active)
     {
         p.Dot.Visibility = active && rainStyle == 0 ? Visibility.Visible : Visibility.Collapsed;
-        p.Main.Visibility = active && rainStyle != 0 ? Visibility.Visible : Visibility.Collapsed;
-        p.Glow.Visibility = active && rainStyle == 2 ? Visibility.Visible : Visibility.Collapsed;
+        p.Drop.Visibility = active && rainStyle != 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateStyle()
@@ -114,20 +127,27 @@ public partial class RainWindow : Window
         {
             double size = random.NextDouble() * 3.0 + 1.0;
             p.Dot.Width = size; p.Dot.Height = size; p.Dot.Opacity = random.NextDouble() * .55 + .25;
-            p.Length = size; p.Main.StrokeThickness = 1; p.Glow.StrokeThickness = 1;
+            p.Length = size; p.SplashTime = 0;
             p.BaseSpeed = random.NextDouble() * 1.1 + .25; p.Drift = random.NextDouble() * .45 - .225;
         }
         else
         {
             p.Length = rainStyle == 1 ? random.Next(13, 27) : random.Next(22, 42);
-            p.Main.StrokeThickness = rainStyle == 1 ? 1.0 : 1.4;
-            p.Main.Opacity = rainStyle == 1 ? p.Opacity : Math.Min(1, p.Opacity + .15);
-            p.Glow.StrokeThickness = rainStyle == 2 ? 3.2 : 1.0;
-            p.BaseSpeed = random.NextDouble() * (rainStyle == 1 ? 8 : 11) + (rainStyle == 1 ? 5 : 7);
-            p.Drift = random.NextDouble() * 1.2 + .5;
+            p.BaseSpeed = random.NextDouble() * (rainStyle == 1 ? 7 : 10) + (rainStyle == 1 ? 6 : 8);
+            p.Drift = random.NextDouble() * 1.25 + .55;
+            SetDropAppearance(p);
         }
-        p.Main.X2 = p.Glow.X2 = p.Length * .18;
-        p.Main.Y2 = p.Glow.Y2 = p.Length;
+    }
+
+    private void SetDropAppearance(RainParticle particle)
+    {
+        bool detailed = rainStyle == 2;
+        particle.SplashTime = 0;
+        particle.Drop.Source = detailed ? DetailedArtwork : NormalArtwork;
+        particle.Drop.Width = detailed ? 4.8 + particle.Opacity : 3.0 + particle.Opacity;
+        particle.Drop.Height = particle.Length;
+        particle.Drop.Opacity = detailed ? Math.Min(1, particle.Opacity + .22) : particle.Opacity;
+        particle.Wind.Angle = -8;
     }
 
     private void UpdateRain(object? sender, EventArgs e)
@@ -136,15 +156,71 @@ public partial class RainWindow : Window
         for (int i = 0; i < EffectiveParticleCount; i++)
         {
             var p = particles[i];
-            if (rainStyle == 0) p.Phase += .025 * speedMultiplier * frameScale;
-            p.Y += p.BaseSpeed * speedMultiplier * frameScale;
-            p.X += p.Drift * speedMultiplier * frameScale;
-            if (rainStyle == 0) p.X += Math.Sin(p.Phase) * .03 * frameScale;
-            if (p.Y > Height + p.Length) { p.Y = -p.Length - random.NextDouble() * 100; p.X = random.NextDouble() * Width; }
+            if (rainStyle == 0)
+            {
+                p.Phase += .025 * speedMultiplier * frameScale;
+                p.Y += p.BaseSpeed * speedMultiplier * frameScale;
+                p.X += p.Drift * speedMultiplier * frameScale;
+                p.X += Math.Sin(p.Phase) * .03 * frameScale;
+                if (p.Y > Height + p.Length) { p.Y = -p.Length - random.NextDouble() * 100; p.X = random.NextDouble() * Width; }
+            }
+            else
+            {
+                AdvanceDrop(p, frameScale);
+            }
+
             if (p.X > Width + 20) p.X = -10;
             if (p.X < -20) p.X = Width + 10;
             PositionParticle(p);
         }
+    }
+
+    private void AdvanceDrop(RainParticle p, double frameScale)
+    {
+        double step = speedMultiplier * frameScale;
+        if (p.SplashTime > 0)
+        {
+            p.SplashTime -= step;
+            if (p.SplashTime <= 0)
+            {
+                SetDropAppearance(p);
+                Respawn(p);
+            }
+            else
+            {
+                p.Drop.Opacity = p.Opacity * p.SplashTime / SplashDuration;
+            }
+            return;
+        }
+
+        p.Phase += .021 * step;
+        double drift = p.Drift + Math.Sin(p.Phase) * (rainStyle == 2 ? .55 : .32);
+        p.Wind.Angle = -Math.Atan2(drift, p.BaseSpeed) * 180 / Math.PI;
+        p.X += drift * step;
+        p.Y += p.BaseSpeed * step;
+
+        double ground = Height - 3;
+        if (rainStyle == 2 && p.Opacity > .64 && p.Y + p.Length >= ground)
+        {
+            p.X += -Math.Sin(p.Wind.Angle * Math.PI / 180) * p.Length - 8;
+            p.Y = ground - 7;
+            p.SplashTime = SplashDuration;
+            p.Drop.Source = WeatherArtwork.RaindropSplash;
+            p.Drop.Width = 20;
+            p.Drop.Height = 8;
+            p.Drop.Opacity = p.Opacity;
+            p.Wind.Angle = 0;
+        }
+        else if (p.Y > Height + p.Length)
+        {
+            Respawn(p);
+        }
+    }
+
+    private void Respawn(RainParticle particle)
+    {
+        particle.Y = -particle.Length - random.NextDouble() * 100;
+        particle.X = random.NextDouble() * Width;
     }
 
     private static void PositionParticle(RainParticle p)
@@ -155,7 +231,15 @@ public partial class RainWindow : Window
 
     private void EnableClickThrough() { IntPtr hwnd = new WindowInteropHelper(this).Handle; int style = GetWindowLong(hwnd, GWL_EXSTYLE); SetWindowLong(hwnd, GWL_EXSTYLE, style | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW); }
     private void OnClosed(object? sender, EventArgs e) { timer.Stop(); timer.Tick -= UpdateRain; }
-    private sealed class RainParticle { public readonly TranslateTransform Position = new(); public Ellipse Dot = null!; public Line Main = null!; public Line Glow = null!; public double X, Y, Length, BaseSpeed, Drift, Opacity, Phase; }
+    private sealed class RainParticle
+    {
+        public readonly TranslateTransform Position = new();
+        public readonly RotateTransform Wind = new();
+        public Ellipse Dot = null!;
+        public System.Windows.Controls.Image Drop = null!;
+        public double X, Y, Length, BaseSpeed, Drift, Opacity, Phase, SplashTime;
+    }
+
     private const int GWL_EXSTYLE = -20, WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80;
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hwnd, int index);
     [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hwnd, int index, int value);

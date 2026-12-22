@@ -21,6 +21,11 @@ public partial class SakuraWindow : Window
     private double speedMultiplier = 1;
     private bool initialized, paused, lowResourceMode;
     private static readonly Color[] PetalColors = { Color.FromRgb(255,190,211), Color.FromRgb(255,218,229), Color.FromRgb(238,153,187), Color.FromRgb(255,174,197), Color.FromRgb(250,230,237) };
+    private static readonly DrawingImage[] NormalArtwork =
+        Array.ConvertAll(PetalColors, color => WeatherArtwork.Petal(color, detailed: false));
+    private static readonly DrawingImage[] DetailedArtwork =
+        Array.ConvertAll(PetalColors, color => WeatherArtwork.Petal(color, detailed: true));
+
 
     public int Intensity { get => intensity; set { intensity = Math.Clamp(value, 0, MaxParticles); UpdateVisibility(); } }
     public double SpeedMultiplier { get => speedMultiplier; set => speedMultiplier = Math.Clamp(value, .3, 3.0); }
@@ -59,9 +64,21 @@ public partial class SakuraWindow : Window
         }
         else
         {
-            double size = sakuraStyle == 1 ? random.NextDouble() * 9 + 7 : random.NextDouble() * 14 + 12;
-            var petal = new Ellipse { Width = size, Height = size * (sakuraStyle == 1 ? .62 : .72), Fill = new SolidColorBrush(p.Color), Opacity = sakuraStyle == 1 ? random.NextDouble() * .35 + .6 : random.NextDouble() * .25 + .72, Stroke = new SolidColorBrush(Color.FromArgb(45,180,90,120)), StrokeThickness = .4 };
-            petal.RenderTransformOrigin = new System.Windows.Point(.5,.5); petal.RenderTransform = p.Rotation; element = petal;
+            bool detailed = sakuraStyle == 2;
+            double size = detailed ? random.NextDouble() * 9 + 14 : random.NextDouble() * 6 + 8;
+            int paletteIndex = Array.IndexOf(PetalColors, p.Color);
+            element = new System.Windows.Controls.Image
+            {
+                Source = (detailed ? DetailedArtwork : NormalArtwork)[paletteIndex],
+                Width = size,
+                Height = size * .92,
+                Opacity = detailed ? .75 + random.NextDouble() * .23 : .62 + random.NextDouble() * .33,
+                RenderTransformOrigin = new System.Windows.Point(.5, .5),
+                RenderTransform = new TransformGroup
+                {
+                    Children = new TransformCollection { p.Fold, p.Rotation }
+                }
+            };
         }
         element.Visibility = Visibility.Collapsed;
         return element;
@@ -94,10 +111,24 @@ public partial class SakuraWindow : Window
         double frameScale = 30.0 / ActiveFps;
         for (int i = 0; i < ActiveCount; i++)
         {
-            var p = particles[i]; p.Phase += .025 * speedMultiplier * frameScale;
-            double sway = sakuraStyle == 0 ? 0 : Math.Sin(p.Phase) * (sakuraStyle == 2 ? .65 : .35);
-            p.Y += p.Fall * speedMultiplier * frameScale; p.X += (p.Drift + sway) * speedMultiplier * frameScale;
-            if (sakuraStyle != 0) p.Rotation.Angle += p.Spin * speedMultiplier * frameScale;
+            var p = particles[i];
+            double step = speedMultiplier * frameScale;
+            p.Phase += .025 * speedMultiplier * frameScale;
+            if (sakuraStyle == 0)
+            {
+                p.Y += p.Fall * speedMultiplier * frameScale;
+                p.X += p.Drift * speedMultiplier * frameScale;
+            }
+            else
+            {
+                bool detailed = sakuraStyle == 2;
+                double flutter = Math.Sin(p.Phase * 2.1);
+                double roll = Math.Cos(p.Phase * 2.1);
+                p.X += (p.Drift + flutter * (detailed ? 1.05 : .75)) * step;
+                p.Y += p.Fall * (1 + roll * .18) * step;
+                p.Rotation.Angle = (p.Rotation.Angle + p.Spin * .42 * step + roll * .65 * step) % 360;
+                p.Fold.ScaleX = 1 - (detailed ? .53 : .22) * (1 - Math.Abs(roll));
+            }
             if (p.Y > h + 25) { p.Y = -20; p.X = random.NextDouble() * w; }
             if (p.X < -25) p.X = w + 15; if (p.X > w + 25) p.X = -15;
             p.Position.X = p.X;
@@ -109,5 +140,5 @@ public partial class SakuraWindow : Window
     private const int GWL_EXSTYLE = -20, WS_EX_TRANSPARENT = 0x20, WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80;
     [DllImport("user32.dll", EntryPoint = "GetWindowLong", SetLastError = true)] private static extern int GetWindowLong(IntPtr h, int n);
     [DllImport("user32.dll", EntryPoint = "SetWindowLong", SetLastError = true)] private static extern int SetWindowLong(IntPtr h, int n, int v);
-    private sealed class PetalParticle { public FrameworkElement Shape = null!; public RotateTransform Rotation = new(); public readonly TranslateTransform Position = new(); public Color Color; public double X,Y,Fall,Drift,Phase,Spin; }
+    private sealed class PetalParticle { public FrameworkElement Shape = null!; public RotateTransform Rotation = new(); public readonly TranslateTransform Position = new(); public readonly ScaleTransform Fold = new(); public Color Color; public double X,Y,Fall,Drift,Phase,Spin; }
 }

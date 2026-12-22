@@ -23,6 +23,7 @@ public partial class PetWindow : Window
     private readonly Random random = new();
     private readonly System.Windows.Controls.Image sprite = new();
     private Canvas? pigeonVisual;
+    private readonly PetMotion? motion;
     private readonly TranslateTransform move = new();
     private readonly RotateTransform rotate = new();
     private readonly ScaleTransform flip = new(1, 1);
@@ -45,7 +46,11 @@ public partial class PetWindow : Window
     {
         paused = value;
         if (paused) timer.Stop();
-        else if (IsLoaded && !timer.IsEnabled) timer.Start();
+        else if (IsLoaded && !timer.IsEnabled)
+        {
+            motion?.ResetClock();
+            timer.Start();
+        }
     }
 
     public PetWindow(PetKind petKind)
@@ -60,40 +65,32 @@ public partial class PetWindow : Window
         transforms.Children.Add(rotate);
         transforms.Children.Add(flip);
         sprite.RenderTransform = transforms;
-        if (kind != PetKind.Pigeon) LoadSprite(kind == PetKind.Dog ? "PetDog.png" : "PetRat.png");
+        if (kind != PetKind.Pigeon)
+        {
+            ShowActivated = false;
+            sprite.Source = PetSprite.Load(kind == PetKind.Dog ? "PetDog.png" : "PetRat.png");
+            motion = new PetMotion(kind == PetKind.Dog ? PetSpecies.Dog : PetSpecies.Rat,
+                sprite.Width, sprite.Height, facesRight: kind == PetKind.Rat);
+
+        }
         else { sprite.Width = 90; sprite.Height = 80; DrawPigeon(); }
         if (kind == PetKind.Pigeon && pigeonVisual != null) PetCanvas.Children.Add(pigeonVisual);
-        else PetCanvas.Children.Add(sprite);
+        else PetCanvas.Children.Add(motion?.Attach(sprite) ?? sprite);
         Loaded += (_, _) =>
         {
             Left = SystemParameters.VirtualScreenLeft; Top = SystemParameters.VirtualScreenTop;
             Width = SystemParameters.VirtualScreenWidth; Height = SystemParameters.VirtualScreenHeight;
             floorY = SystemParameters.WorkArea.Bottom - SystemParameters.VirtualScreenTop - sprite.Height + 4;
             x = Math.Max(10, Width * 0.18);
-            SetClickThrough(); Render(); timer.Tick += Tick; if (!paused) timer.Start();
+            SetClickThrough();
+            if (motion != null)
+                motion.Place(Width * (kind == PetKind.Dog ? .35 : .48), floorY);
+            else
+                Render();
+            timer.Tick += Tick;
+            if (!paused) timer.Start();
         };
         Closed += (_, _) => timer.Stop();
-    }
-
-    private void LoadSprite(string file)
-    {
-        try
-        {
-            var resource = System.Windows.Application.GetResourceStream(new Uri($"pack://application:,,,/Assets/{file}"));
-            if (resource != null)
-            {
-                var bmp = new BitmapImage(); bmp.BeginInit(); bmp.StreamSource = resource.Stream;
-                bmp.CacheOption = BitmapCacheOption.OnLoad; bmp.EndInit(); bmp.Freeze(); sprite.Source = bmp; return;
-            }
-        }
-        catch { }
-        string[] paths = { System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", file), System.IO.Path.Combine(Environment.CurrentDirectory, "Assets", file) };
-        foreach (var path in paths)
-        {
-            if (!File.Exists(path)) continue;
-            var bmp = new BitmapImage(); bmp.BeginInit(); bmp.UriSource = new Uri(path, UriKind.Absolute);
-            bmp.CacheOption = BitmapCacheOption.OnLoad; bmp.EndInit(); bmp.Freeze(); sprite.Source = bmp; return;
-        }
     }
 
     // Голубь оставлен в пиксельном стиле; крылья меняют положение в каждом кадре.
@@ -116,6 +113,11 @@ public partial class PetWindow : Window
     private void Tick(object? sender, EventArgs e)
     {
         if (paused) return;
+        if (motion != null)
+        {
+            motion.Tick(Width, floorY);
+            return;
+        }
         ticks++; frame++;
         switch (state)
         {

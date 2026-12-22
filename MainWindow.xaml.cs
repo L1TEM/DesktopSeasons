@@ -41,6 +41,13 @@ public partial class MainWindow : Window
         Interval = TimeSpan.FromMilliseconds(350)
     };
 
+    private readonly System.Windows.Threading.DispatcherTimer fullscreenTimer = new()
+    {
+        Interval = TimeSpan.FromMilliseconds(400)
+    };
+    private readonly SystemPawCursor systemCursor = new();
+    private bool fullscreenPaused;
+
     private bool loadingSettings;
     private bool allowExit;
     private bool snowTransition;
@@ -53,10 +60,10 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
+        loadingSettings = true;
         InitializeComponent();
         sliderSaveTimer.Tick += (_, _) => SaveSettings();
-
-        loadingSettings = true;
+        fullscreenTimer.Tick += (_, _) => RefreshFullscreenPause();
 
         settings = SettingsManager.Load();
 
@@ -64,7 +71,9 @@ public partial class MainWindow : Window
         SpeedSlider.Value = settings.Speed;
 
         LowResourceCheckBox.IsChecked = settings.LowResourceMode;
-        PauseSnowCheckBox.IsChecked = settings.SnowPaused;
+        PauseInFullscreenCheckBox.IsChecked = settings.PauseInFullscreen;
+        CursorChoice.SelectedIndex = settings.PawCursor ? 1 : 0;
+        ApplyCursorPreference();
 
         selectedSnowStyle = settings.SnowStyle;
         selectedRainStyle = settings.RainStyle;
@@ -79,8 +88,8 @@ public partial class MainWindow : Window
 
         LowResourceCheckBox.Checked += PerformanceSetting_Changed;
         LowResourceCheckBox.Unchecked += PerformanceSetting_Changed;
-        PauseSnowCheckBox.Checked += PerformanceSetting_Changed;
-        PauseSnowCheckBox.Unchecked += PerformanceSetting_Changed;
+        PauseInFullscreenCheckBox.Checked += PerformanceSetting_Changed;
+        PauseInFullscreenCheckBox.Unchecked += PerformanceSetting_Changed;
         UpdateStyleChoiceVisuals();
 
         InitializeTray();
@@ -102,8 +111,9 @@ public partial class MainWindow : Window
                 default: StartSnow(); break;
             }
             await Task.Delay(400);
+            if (allowExit) return;
         }
-        if (settings.CatEnabled) { StartCat(); catWindow?.SetPaused(settings.SnowPaused); }
+        if (settings.CatEnabled) StartCat();
         if (settings.DogEnabled) StartDog();
         if (settings.RatEnabled) StartRat();
         if (settings.PigeonEnabled) StartPigeon();
@@ -525,10 +535,9 @@ public partial class MainWindow : Window
     private void StopCat() { CloseCatImmediately(); settings.CatEnabled = false; SaveSettings(); UpdateInterface(); }
     private void StartCat()
     {
-        if (catWindow != null || snowTransition) return;
+        if (catWindow != null) return;
         catWindow = new PixelCatWindow();
         catWindow.LowResourceMode = settings.LowResourceMode;
-        catWindow.SetPaused(settings.SnowPaused);
         catWindow.Show();
         settings.CatEnabled = true;
         SaveSettings();
@@ -536,18 +545,18 @@ public partial class MainWindow : Window
     }
     private void CatToggle_Checked(object sender, RoutedEventArgs e)
     {
-        if (updatingToggleStates || snowTransition) return;
+        if (updatingToggleStates) return;
         if (catWindow == null) StartCat();
     }
     private void CatToggle_Unchecked(object sender, RoutedEventArgs e)
     {
-        if (updatingToggleStates || snowTransition) return;
+        if (updatingToggleStates) return;
         if (catWindow != null) StopCat();
     }
 
-    private void StartDog() { if (dogWindow != null) return; dogWindow = new PetWindow(PetKind.Dog); dogWindow.Show(); settings.DogEnabled = true; SaveSettings(); UpdateInterface(); }
+    private void StartDog() { if (dogWindow != null) return; dogWindow = new PetWindow(PetKind.Dog) { LowResourceMode = settings.LowResourceMode }; dogWindow.Show(); settings.DogEnabled = true; SaveSettings(); UpdateInterface(); }
     private void StopDog() { dogWindow?.Close(); dogWindow = null; settings.DogEnabled = false; SaveSettings(); UpdateInterface(); }
-    private void StartRat() { if (ratWindow != null) return; ratWindow = new PetWindow(PetKind.Rat); ratWindow.Show(); settings.RatEnabled = true; SaveSettings(); UpdateInterface(); }
+    private void StartRat() { if (ratWindow != null) return; ratWindow = new PetWindow(PetKind.Rat) { LowResourceMode = settings.LowResourceMode }; ratWindow.Show(); settings.RatEnabled = true; SaveSettings(); UpdateInterface(); }
     private void StopRat() { ratWindow?.Close(); ratWindow = null; settings.RatEnabled = false; SaveSettings(); UpdateInterface(); }
     private void StartPigeon() { if (pigeonWindow != null) return; pigeonWindow = new PetWindow(PetKind.Pigeon); pigeonWindow.Show(); settings.PigeonEnabled = true; SaveSettings(); UpdateInterface(); }
     private void StopPigeon() { pigeonWindow?.Close(); pigeonWindow = null; settings.PigeonEnabled = false; SaveSettings(); UpdateInterface(); }
@@ -941,32 +950,29 @@ public partial class MainWindow : Window
         {
             snowWindow.TargetFps = settings.TargetFps;
             snowWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
-            snowWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
         }
 
         if (rainWindow != null)
         {
             rainWindow.TargetFps = settings.TargetFps;
             rainWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
-            rainWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
         }
         if (leavesWindow != null)
         {
             leavesWindow.TargetFps = settings.TargetFps;
             leavesWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
-            leavesWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
         }
         if (sakuraWindow != null)
         {
             sakuraWindow.TargetFps = settings.TargetFps;
             sakuraWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
-            sakuraWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
         }
         if (catWindow != null)
         {
-            catWindow.LowResourceMode = LowResourceCheckBox.IsChecked == true;
-            catWindow.SetPaused(PauseSnowCheckBox.IsChecked == true);
+            catWindow.LowResourceMode = settings.LowResourceMode;
         }
+        if (dogWindow != null) dogWindow.LowResourceMode = settings.LowResourceMode;
+        if (ratWindow != null) ratWindow.LowResourceMode = settings.LowResourceMode;
     }
 
     private void PerformanceSetting_Changed(object sender, RoutedEventArgs e)
@@ -974,11 +980,80 @@ public partial class MainWindow : Window
         if (loadingSettings)
             return;
 
-        ApplyPerformanceSettings();
-
         settings.LowResourceMode = LowResourceCheckBox.IsChecked == true;
-        settings.SnowPaused = PauseSnowCheckBox.IsChecked == true;
+        settings.PauseInFullscreen = PauseInFullscreenCheckBox.IsChecked == true;
+        ApplyPerformanceSettings();
+        RefreshFullscreenPause();
         SaveSettings();
+    }
+
+    private void RefreshFullscreenPause(bool force = false)
+    {
+        bool enabled = !allowExit && settings.PauseInFullscreen && IsEffectActive;
+        if (enabled && !fullscreenTimer.IsEnabled)
+            fullscreenTimer.Start();
+        else if (!enabled)
+            fullscreenTimer.Stop();
+
+        bool paused = enabled && FullscreenWindow.IsForegroundFullscreen();
+        if (!force && fullscreenPaused == paused)
+            return;
+
+        fullscreenPaused = paused;
+        if (snowWindow != null) SetOverlayPaused(snowWindow, snowWindow.SetPaused);
+        if (rainWindow != null) SetOverlayPaused(rainWindow, rainWindow.SetPaused);
+        if (leavesWindow != null) SetOverlayPaused(leavesWindow, leavesWindow.SetPaused);
+        if (sakuraWindow != null) SetOverlayPaused(sakuraWindow, sakuraWindow.SetPaused);
+        if (catWindow != null) SetOverlayPaused(catWindow, catWindow.SetPaused);
+        if (dogWindow != null) SetOverlayPaused(dogWindow, dogWindow.SetPaused);
+        if (ratWindow != null) SetOverlayPaused(ratWindow, ratWindow.SetPaused);
+        if (pigeonWindow != null) SetOverlayPaused(pigeonWindow, pigeonWindow.SetPaused);
+    }
+
+    private void SetOverlayPaused(Window window, Action<bool> pause)
+    {
+        pause(fullscreenPaused);
+        if (window.Content is UIElement content)
+            content.Visibility = fullscreenPaused ? Visibility.Hidden : Visibility.Visible;
+    }
+
+    private void CursorChoice_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (loadingSettings)
+            return;
+
+        bool previous = settings.PawCursor;
+        settings.PawCursor = CursorChoice.SelectedIndex == 1;
+        if (!ApplyCursorPreference())
+        {
+            settings.PawCursor = previous;
+            loadingSettings = true;
+            CursorChoice.SelectedIndex = previous ? 1 : 0;
+            loadingSettings = false;
+            System.Windows.MessageBox.Show(this, "Не удалось изменить системный указатель.",
+                "Wseasons", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        SaveSettings();
+    }
+
+    private bool ApplyCursorPreference()
+    {
+        try
+        {
+            return settings.PawCursor ? systemCursor.TryEnable() : systemCursor.TryRestore();
+        }
+        catch (IOException ex)
+        {
+            Debug.WriteLine(ex);
+            return false;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            Debug.WriteLine(ex);
+            return false;
+        }
     }
 
     private void ResetAllSettings_Click(object sender, RoutedEventArgs e)
@@ -1021,7 +1096,9 @@ public partial class MainWindow : Window
         IntensitySlider.Value = settings.Intensity;
         SpeedSlider.Value = settings.Speed;
         LowResourceCheckBox.IsChecked = settings.LowResourceMode;
-        PauseSnowCheckBox.IsChecked = settings.SnowPaused;
+        PauseInFullscreenCheckBox.IsChecked = settings.PauseInFullscreen;
+        CursorChoice.SelectedIndex = settings.PawCursor ? 1 : 0;
+        ApplyCursorPreference();
         AutoStartCheckBox.IsChecked = false;
         if (trayAutoStartItem != null)
             trayAutoStartItem.Checked = false;
@@ -1037,6 +1114,7 @@ public partial class MainWindow : Window
 
     private void UpdateInterface()
     {
+        RefreshFullscreenPause(force: true);
         bool enabled = IsEffectActive;
         bool snowEnabled = snowWindow != null;
         bool rainEnabled = rainWindow != null;
@@ -1254,6 +1332,7 @@ public partial class MainWindow : Window
     private void ExitApplication()
     {
         allowExit = true;
+        fullscreenTimer.Stop();
         if (sliderSaveTimer.IsEnabled) SaveSettings();
 
         StopSnow();
@@ -1291,6 +1370,13 @@ public partial class MainWindow : Window
         }
 
         base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        fullscreenTimer.Stop();
+        systemCursor.Dispose();
+        base.OnClosed(e);
     }
 
     protected override void OnStateChanged(EventArgs e)
