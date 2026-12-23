@@ -4,9 +4,9 @@
     <AssemblyName>Wseasons</AssemblyName>
     <Product>Wseasons</Product>
     <TargetFramework>net8.0-windows</TargetFramework>
-    <Version>1.3.5-beta</Version>
-    <AssemblyVersion>1.3.5.0</AssemblyVersion>
-    <FileVersion>1.3.5.0</FileVersion>
+    <Version>1.3.6-beta</Version>
+    <AssemblyVersion>1.3.6.0</AssemblyVersion>
+    <FileVersion>1.3.6.0</FileVersion>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
@@ -19,9 +19,5 @@
     <Resource Include="Assets\AppIcon.png" />
     <Resource Include="Assets\Paw.cur" />
     <Resource Include="Assets\PawPreview.png" />
-    <Resource Include="Assets\PixelCat.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="Assets\PixelCat.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Resource Include="Assets\PetDog.png" />
-    <Resource Include="Assets\PetRat.png" />
   </ItemGroup>
 </Project>

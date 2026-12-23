@@ -9,7 +9,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
-using System.Threading.Tasks;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
@@ -25,10 +24,11 @@ public partial class MainWindow : Window
     private PetWindow? dogWindow;
     private PetWindow? ratWindow;
     private PetWindow? pigeonWindow;
-    private int selectedSnowStyle = 0;
-    private int selectedRainStyle = 0;
-    private int selectedLeavesStyle = 0;
-    private int selectedSakuraStyle = 0;
+    public static string ReleaseLabel { get; } = typeof(MainWindow).Assembly.GetName().Version!.ToString(3) + " Beta";
+    public static string VersionCaption => "Версия " + ReleaseLabel;
+
+    private (bool Weather, bool Cat, bool Dog, bool Rat, bool Pigeon)? previousEffects;
+
     private Forms.NotifyIcon? trayIcon;
     private Forms.ToolStripMenuItem? trayToggleItem;
     private Forms.ToolStripMenuItem? trayAutoStartItem;
@@ -72,11 +72,8 @@ public partial class MainWindow : Window
         CursorChoice.SelectedIndex = settings.PawCursor ? 1 : 0;
         ApplyCursorPreference();
 
-        selectedSnowStyle = settings.SnowStyle;
-        selectedRainStyle = settings.RainStyle;
-        selectedLeavesStyle = settings.LeavesStyle;
-        selectedSakuraStyle = settings.SakuraStyle;
-        AutoStartCheckBox.IsChecked = IsAutoStartEnabled();
+        settings.AutoStart = IsAutoStartEnabled();
+        AutoStartCheckBox.IsChecked = settings.AutoStart;
 
         loadingSettings = false;
 
@@ -87,24 +84,16 @@ public partial class MainWindow : Window
         UpdateStyleChoiceVisuals();
 
         InitializeTray();
-
         Loaded += RestoreEffectsOnStartup;
-        UpdateInterface();
     }
 
-    private async void RestoreEffectsOnStartup(object sender, RoutedEventArgs e)
+    private void RestoreEffectsOnStartup(object sender, RoutedEventArgs e)
     {
         Loaded -= RestoreEffectsOnStartup;
         if (settings.WeatherEnabled || settings.SnowEnabled)
-        {
             StartWeather(settings.ActiveWeather);
-            await Task.Delay(400);
-            if (allowExit) return;
-        }
-        if (settings.CatEnabled) StartCat();
-        if (settings.DogEnabled) StartDog();
-        if (settings.RatEnabled) StartRat();
-        if (settings.PigeonEnabled) StartPigeon();
+        SyncPets();
+        UpdateInterface();
     }
 
     private void ProjectLink_RequestNavigate(object sender, RequestNavigateEventArgs e)
@@ -340,7 +329,8 @@ public partial class MainWindow : Window
 
     // ЭФФЕКТЫ
 
-    private bool IsEffectActive => snowWindow != null || rainWindow != null || leavesWindow != null || sakuraWindow != null || catWindow != null || dogWindow != null || ratWindow != null || pigeonWindow != null;
+    private bool IsEffectActive => CurrentWeather != null || catWindow != null || dogWindow != null
+        || ratWindow != null || pigeonWindow != null;
 
     private Window? fadingWeather;
     private Window? CurrentWeather => (Window?)snowWindow ?? (Window?)rainWindow ?? (Window?)leavesWindow ?? sakuraWindow;
@@ -353,10 +343,10 @@ public partial class MainWindow : Window
         double speed = SpeedSlider.Value;
         Window window = kind switch
         {
-            "Rain" => rainWindow = new RainWindow { Intensity = intensity, SpeedMultiplier = speed, RainStyle = selectedRainStyle },
-            "Leaves" => leavesWindow = new LeavesWindow { Intensity = intensity, SpeedMultiplier = speed, LeavesStyle = selectedLeavesStyle },
-            "Sakura" => sakuraWindow = new SakuraWindow { Intensity = intensity, SpeedMultiplier = speed, SakuraStyle = selectedSakuraStyle },
-            _ => snowWindow = new SnowWindow { Intensity = intensity, SpeedMultiplier = speed, SnowStyle = selectedSnowStyle }
+            "Rain" => rainWindow = new RainWindow { Intensity = intensity, SpeedMultiplier = speed, RainStyle = settings.RainStyle },
+            "Leaves" => leavesWindow = new LeavesWindow { Intensity = intensity, SpeedMultiplier = speed, LeavesStyle = settings.LeavesStyle },
+            "Sakura" => sakuraWindow = new SakuraWindow { Intensity = intensity, SpeedMultiplier = speed, SakuraStyle = settings.SakuraStyle },
+            _ => snowWindow = new SnowWindow { Intensity = intensity, SpeedMultiplier = speed, SnowStyle = settings.SnowStyle }
         };
         ApplyPerformanceSettings();
         window.Show();
@@ -366,8 +356,6 @@ public partial class MainWindow : Window
         settings.ActiveWeather = kind;
         settings.SnowEnabled = kind == "Snow";
         settings.WeatherEnabled = true;
-        SaveSettings();
-        UpdateInterface();
     }
 
     private Window? DetachWeather()
@@ -408,67 +396,93 @@ public partial class MainWindow : Window
             };
             window.BeginAnimation(OpacityProperty, fade);
         }
-        SaveSettings();
-        UpdateInterface();
     }
 
     private void WeatherToggle_Changed(object sender, RoutedEventArgs e)
     {
         if (updatingToggleStates || sender is not System.Windows.Controls.Primitives.ToggleButton button ||
             button.Tag is not string kind) return;
+        previousEffects = null;
         if (button.IsChecked == true) StartWeather(kind);
         else if (settings.ActiveWeather == kind) StopWeather();
-    }
-
-    private void CloseCatImmediately() { if (catWindow == null) return; catWindow.Close(); catWindow = null; }
-    private void StopCat() { CloseCatImmediately(); settings.CatEnabled = false; SaveSettings(); UpdateInterface(); }
-    private void StartCat()
-    {
-        if (catWindow != null) return;
-        catWindow = new PixelCatWindow();
-        catWindow.LowResourceMode = settings.LowResourceMode;
-        catWindow.Show();
-        settings.CatEnabled = true;
         SaveSettings();
         UpdateInterface();
     }
-    private void CatToggle_Checked(object sender, RoutedEventArgs e)
+
+    private static void SetPet<T>(ref T? window, bool enabled, Func<T> create) where T : Window
     {
-        if (updatingToggleStates) return;
-        if (catWindow == null) StartCat();
-    }
-    private void CatToggle_Unchecked(object sender, RoutedEventArgs e)
-    {
-        if (updatingToggleStates) return;
-        if (catWindow != null) StopCat();
+        if (!enabled)
+        {
+            window?.Close();
+            window = null;
+        }
+        else if (window == null)
+        {
+            window = create();
+            window.Show();
+        }
     }
 
-    private void StartDog() { if (dogWindow != null) return; dogWindow = new PetWindow(PetKind.Dog) { LowResourceMode = settings.LowResourceMode }; dogWindow.Show(); settings.DogEnabled = true; SaveSettings(); UpdateInterface(); }
-    private void StopDog() { dogWindow?.Close(); dogWindow = null; settings.DogEnabled = false; SaveSettings(); UpdateInterface(); }
-    private void StartRat() { if (ratWindow != null) return; ratWindow = new PetWindow(PetKind.Rat) { LowResourceMode = settings.LowResourceMode }; ratWindow.Show(); settings.RatEnabled = true; SaveSettings(); UpdateInterface(); }
-    private void StopRat() { ratWindow?.Close(); ratWindow = null; settings.RatEnabled = false; SaveSettings(); UpdateInterface(); }
-    private void StartPigeon() { if (pigeonWindow != null) return; pigeonWindow = new PetWindow(PetKind.Pigeon); pigeonWindow.Show(); settings.PigeonEnabled = true; SaveSettings(); UpdateInterface(); }
-    private void StopPigeon() { pigeonWindow?.Close(); pigeonWindow = null; settings.PigeonEnabled = false; SaveSettings(); UpdateInterface(); }
-    private void DogToggle_Checked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && dogWindow == null) StartDog(); }
-    private void DogToggle_Unchecked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && dogWindow != null) StopDog(); }
-    private void RatToggle_Checked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && ratWindow == null) StartRat(); }
-    private void RatToggle_Unchecked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && ratWindow != null) StopRat(); }
-    private void PigeonToggle_Checked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && pigeonWindow == null) StartPigeon(); }
-    private void PigeonToggle_Unchecked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && pigeonWindow != null) StopPigeon(); }
+    private void SyncPets()
+    {
+        SetPet(ref catWindow, settings.CatEnabled, () => new PixelCatWindow { LowResourceMode = settings.LowResourceMode });
+        SetPet(ref dogWindow, settings.DogEnabled, () => new PetWindow(PetKind.Dog) { LowResourceMode = settings.LowResourceMode });
+        SetPet(ref ratWindow, settings.RatEnabled, () => new PetWindow(PetKind.Rat) { LowResourceMode = settings.LowResourceMode });
+        SetPet(ref pigeonWindow, settings.PigeonEnabled, () => new PetWindow(PetKind.Pigeon));
+    }
+
+    private void ClosePets()
+    {
+        catWindow?.Close();
+        dogWindow?.Close();
+        ratWindow?.Close();
+        pigeonWindow?.Close();
+        catWindow = null;
+        dogWindow = ratWindow = pigeonWindow = null;
+    }
+
+    private void PetToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (updatingToggleStates || sender is not System.Windows.Controls.Primitives.ToggleButton button) return;
+        bool enabled = button.IsChecked == true;
+        if (button == CatToggleButton) settings.CatEnabled = enabled;
+        else if (button == DogToggleButton) settings.DogEnabled = enabled;
+        else if (button == RatToggleButton) settings.RatEnabled = enabled;
+        else if (button == PigeonToggleButton) settings.PigeonEnabled = enabled;
+        else return;
+
+        previousEffects = null;
+        SyncPets();
+        SaveSettings();
+        UpdateInterface();
+    }
 
     private void ToggleEffects()
     {
-        if (!IsEffectActive)
+        if (IsEffectActive)
+        {
+            previousEffects = (CurrentWeather != null, settings.CatEnabled, settings.DogEnabled,
+                settings.RatEnabled, settings.PigeonEnabled);
+            StopWeather();
+            settings.CatEnabled = settings.DogEnabled = settings.RatEnabled = settings.PigeonEnabled = false;
+            ClosePets();
+        }
+        else if (previousEffects is { } saved)
+        {
+            previousEffects = null;
+            if (saved.Weather) StartWeather(settings.ActiveWeather);
+            settings.CatEnabled = saved.Cat;
+            settings.DogEnabled = saved.Dog;
+            settings.RatEnabled = saved.Rat;
+            settings.PigeonEnabled = saved.Pigeon;
+            SyncPets();
+        }
+        else
         {
             StartWeather(settings.ActiveWeather);
-            return;
         }
-
-        StopWeather();
-        if (catWindow != null) StopCat();
-        if (dogWindow != null) StopDog();
-        if (ratWindow != null) StopRat();
-        if (pigeonWindow != null) StopPigeon();
+        SaveSettings();
+        UpdateInterface();
     }
 
     private void EnableSnow_Click(object sender, RoutedEventArgs e) => ToggleEffects();
@@ -476,12 +490,11 @@ public partial class MainWindow : Window
     {
         if (sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out int style))
         {
-            if (style == selectedSnowStyle) return;
-            selectedSnowStyle = Math.Clamp(style, 0, 2);
-            settings.SnowStyle = selectedSnowStyle;
+            if (style == settings.SnowStyle) return;
+            settings.SnowStyle = Math.Clamp(style, 0, 2);
             SaveSettings();
             if (snowWindow != null)
-                snowWindow.SnowStyle = selectedSnowStyle;
+                snowWindow.SnowStyle = settings.SnowStyle;
             UpdateStyleChoiceVisuals();
         }
     }
@@ -490,12 +503,11 @@ public partial class MainWindow : Window
     {
         if (sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out int style))
         {
-            if (style == selectedRainStyle) return;
-            selectedRainStyle = Math.Clamp(style, 0, 2);
-            settings.RainStyle = selectedRainStyle;
+            if (style == settings.RainStyle) return;
+            settings.RainStyle = Math.Clamp(style, 0, 2);
             SaveSettings();
             if (rainWindow != null)
-                rainWindow.RainStyle = selectedRainStyle;
+                rainWindow.RainStyle = settings.RainStyle;
             UpdateStyleChoiceVisuals();
         }
     }
@@ -504,11 +516,10 @@ public partial class MainWindow : Window
     {
         if (sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out int style))
         {
-            if (style == selectedLeavesStyle) return;
-            selectedLeavesStyle = Math.Clamp(style, 0, 2);
-            settings.LeavesStyle = selectedLeavesStyle;
+            if (style == settings.LeavesStyle) return;
+            settings.LeavesStyle = Math.Clamp(style, 0, 2);
             SaveSettings();
-            if (leavesWindow != null) leavesWindow.LeavesStyle = selectedLeavesStyle;
+            if (leavesWindow != null) leavesWindow.LeavesStyle = settings.LeavesStyle;
             UpdateStyleChoiceVisuals();
         }
     }
@@ -517,29 +528,28 @@ public partial class MainWindow : Window
     {
         if (sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out int style))
         {
-            if (style == selectedSakuraStyle) return;
-            selectedSakuraStyle = Math.Clamp(style, 0, 2);
-            settings.SakuraStyle = selectedSakuraStyle;
+            if (style == settings.SakuraStyle) return;
+            settings.SakuraStyle = Math.Clamp(style, 0, 2);
             SaveSettings();
-            if (sakuraWindow != null) sakuraWindow.SakuraStyle = selectedSakuraStyle;
+            if (sakuraWindow != null) sakuraWindow.SakuraStyle = settings.SakuraStyle;
             UpdateStyleChoiceVisuals();
         }
     }
 
     private void UpdateStyleChoiceVisuals()
     {
-        SetChoiceButtonVisual(SnowStyle0Button, selectedSnowStyle == 0);
-        SetChoiceButtonVisual(SnowStyle1Button, selectedSnowStyle == 1);
-        SetChoiceButtonVisual(SnowStyle2Button, selectedSnowStyle == 2);
-        SetChoiceButtonVisual(RainStyle0Button, selectedRainStyle == 0);
-        SetChoiceButtonVisual(RainStyle1Button, selectedRainStyle == 1);
-        SetChoiceButtonVisual(RainStyle2Button, selectedRainStyle == 2);
-        SetChoiceButtonVisual(LeavesStyle0Button, selectedLeavesStyle == 0);
-        SetChoiceButtonVisual(LeavesStyle1Button, selectedLeavesStyle == 1);
-        SetChoiceButtonVisual(LeavesStyle2Button, selectedLeavesStyle == 2);
-        SetChoiceButtonVisual(SakuraStyle0Button, selectedSakuraStyle == 0);
-        SetChoiceButtonVisual(SakuraStyle1Button, selectedSakuraStyle == 1);
-        SetChoiceButtonVisual(SakuraStyle2Button, selectedSakuraStyle == 2);
+        SetChoiceButtonVisual(SnowStyle0Button, settings.SnowStyle == 0);
+        SetChoiceButtonVisual(SnowStyle1Button, settings.SnowStyle == 1);
+        SetChoiceButtonVisual(SnowStyle2Button, settings.SnowStyle == 2);
+        SetChoiceButtonVisual(RainStyle0Button, settings.RainStyle == 0);
+        SetChoiceButtonVisual(RainStyle1Button, settings.RainStyle == 1);
+        SetChoiceButtonVisual(RainStyle2Button, settings.RainStyle == 2);
+        SetChoiceButtonVisual(LeavesStyle0Button, settings.LeavesStyle == 0);
+        SetChoiceButtonVisual(LeavesStyle1Button, settings.LeavesStyle == 1);
+        SetChoiceButtonVisual(LeavesStyle2Button, settings.LeavesStyle == 2);
+        SetChoiceButtonVisual(SakuraStyle0Button, settings.SakuraStyle == 0);
+        SetChoiceButtonVisual(SakuraStyle1Button, settings.SakuraStyle == 1);
+        SetChoiceButtonVisual(SakuraStyle2Button, settings.SakuraStyle == 2);
     }
 
     private void SetChoiceButtonVisual(System.Windows.Controls.Button button, bool selected)
@@ -572,7 +582,9 @@ public partial class MainWindow : Window
 
         if (!loadingSettings)
         {
+            bool visibilityChanged = (settings.Intensity == 0) != ((int)e.NewValue == 0);
             settings.Intensity = (int)IntensitySlider.Value;
+            if (visibilityChanged) UpdateStatus();
             sliderSaveTimer.Stop();
             sliderSaveTimer.Start();
         }
@@ -661,6 +673,7 @@ public partial class MainWindow : Window
             return;
 
         fullscreenPaused = paused;
+        UpdateStatus();
         if (snowWindow != null) SetOverlayPaused(snowWindow, snowWindow.SetPaused);
         if (rainWindow != null) SetOverlayPaused(rainWindow, rainWindow.SetPaused);
         if (leavesWindow != null) SetOverlayPaused(leavesWindow, leavesWindow.SetPaused);
@@ -729,10 +742,8 @@ public partial class MainWindow : Window
             return;
 
         CloseWeather();
-        CloseCatImmediately();
-        dogWindow?.Close(); dogWindow = null;
-        ratWindow?.Close(); ratWindow = null;
-        pigeonWindow?.Close(); pigeonWindow = null;
+        ClosePets();
+        previousEffects = null;
 
         settings = new AppSettings
         {
@@ -741,10 +752,6 @@ public partial class MainWindow : Window
             ActiveWeather = "Snow",
             AutoStart = false,
         };
-        selectedSnowStyle = settings.SnowStyle;
-        selectedRainStyle = settings.RainStyle;
-        selectedLeavesStyle = settings.LeavesStyle;
-        selectedSakuraStyle = settings.SakuraStyle;
 
         loadingSettings = true;
         IntensitySlider.Value = settings.Intensity;
@@ -753,15 +760,11 @@ public partial class MainWindow : Window
         PauseInFullscreenCheckBox.IsChecked = settings.PauseInFullscreen;
         CursorChoice.SelectedIndex = settings.PawCursor ? 1 : 0;
         ApplyCursorPreference();
-        AutoStartCheckBox.IsChecked = false;
-        if (trayAutoStartItem != null)
-            trayAutoStartItem.Checked = false;
         loadingSettings = false;
 
         SetAutoStart(false);
         UpdateStyleChoiceVisuals();
         UpdateInterface();
-        SaveSettings();
     }
 
     // ИНТЕРФЕЙС
@@ -775,8 +778,6 @@ public partial class MainWindow : Window
         bool leavesEnabled = leavesWindow != null;
         bool sakuraEnabled = sakuraWindow != null;
         bool catEnabled = catWindow != null;
-        bool petsEnabled = catEnabled || dogWindow != null || ratWindow != null || pigeonWindow != null;
-        string effectName = petsEnabled ? "Питомцы" : rainEnabled ? "Дождь" : leavesEnabled ? "Осенние листья" : sakuraEnabled ? "Сакура" : snowEnabled ? "Снег" : "Эффект";
 
         updatingToggleStates = true;
         try
@@ -799,19 +800,32 @@ public partial class MainWindow : Window
             updatingToggleStates = false;
         }
 
-        if (StatusText != null)
-            StatusText.Text = enabled ? $"{effectName} активен" : "Эффект выключен";
+        string action = enabled ? "Выключить всё" : previousEffects.HasValue ? "Включить снова" : "Включить эффект";
+        SnowButton.Content = action;
+        if (trayToggleItem != null) trayToggleItem.Text = action;
+    }
 
-        if (StatusDot != null)
-            StatusDot.Fill = enabled
-                ? System.Windows.Media.Brushes.LimeGreen
-                : System.Windows.Media.Brushes.Gray;
-
-        if (SnowButton != null)
-            SnowButton.Content = enabled ? "Выключить эффект" : "Включить эффект";
-
-        if (trayToggleItem != null)
-            trayToggleItem.Text = enabled ? "Выключить эффект" : "Включить эффект";
+    private void UpdateStatus()
+    {
+        string weather = CurrentWeather switch
+        {
+            SnowWindow => "Снег",
+            RainWindow => "Дождь",
+            LeavesWindow => "Осенние листья",
+            SakuraWindow => "Сакура",
+            _ => ""
+        };
+        int pets = (catWindow != null ? 1 : 0) + (dogWindow != null ? 1 : 0)
+            + (ratWindow != null ? 1 : 0) + (pigeonWindow != null ? 1 : 0);
+        string label = pets == 1 ? "1 питомец" : $"{pets} питомца";
+        StatusText.Text = !IsEffectActive ? "Эффекты выключены" : pets == 0 ? weather
+            : weather.Length == 0 ? label : $"{weather} · {label}";
+        bool noParticles = CurrentWeather != null && (int)IntensitySlider.Value == 0;
+        StatusDetails.Text = fullscreenPaused ? "Пауза в полноэкранном режиме"
+            : noParticles ? "Увеличьте интенсивность, чтобы увидеть эффект"
+            : IsEffectActive ? "Сейчас на рабочем столе" : "Система атмосферных эффектов";
+        StatusDot.Fill = fullscreenPaused || (noParticles && pets == 0) ? System.Windows.Media.Brushes.PeachPuff
+            : IsEffectActive ? System.Windows.Media.Brushes.Aquamarine : (System.Windows.Media.Brush)FindResource("SecondaryBrush");
     }
 
     // СИСТЕМНЫЙ ТРЕЙ
@@ -840,11 +854,11 @@ public partial class MainWindow : Window
         trayAutoStartItem = new Forms.ToolStripMenuItem(
             "Запускать вместе с Windows")
         {
-            Checked = IsAutoStartEnabled(),
+            Checked = AutoStartCheckBox.IsChecked == true,
             CheckOnClick = true
         };
 
-        trayAutoStartItem.CheckedChanged += (_, _) =>
+        trayAutoStartItem.Click += (_, _) =>
         {
             SetAutoStart(trayAutoStartItem.Checked);
         };
@@ -942,10 +956,6 @@ public partial class MainWindow : Window
             {
                 key.DeleteValue(AppRegistryName, false);
             }
-
-            settings.AutoStart = enabled;
-
-            SaveSettings();
         }
         catch (Exception ex)
         {
@@ -955,6 +965,18 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
+        settings.AutoStart = IsAutoStartEnabled();
+        loadingSettings = true;
+        try
+        {
+            AutoStartCheckBox.IsChecked = settings.AutoStart;
+            if (trayAutoStartItem != null) trayAutoStartItem.Checked = settings.AutoStart;
+        }
+        finally
+        {
+            loadingSettings = false;
+        }
+        SaveSettings();
     }
 
     private void AutoStartCheckBox_Checked(
@@ -990,10 +1012,8 @@ public partial class MainWindow : Window
         if (sliderSaveTimer.IsEnabled) SaveSettings();
 
         CloseWeather();
-        CloseCatImmediately();
-        dogWindow?.Close(); dogWindow = null;
-        ratWindow?.Close(); ratWindow = null;
-        pigeonWindow?.Close(); pigeonWindow = null;
+        ClosePets();
+        previousEffects = null;
 
         if (trayIcon != null)
         {

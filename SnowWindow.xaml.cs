@@ -248,38 +248,39 @@ public partial class SnowWindow : Window
     private void UpdateSnow(object? sender, EventArgs e)
     {
         int count = EffectiveParticleCount;
+        double width = Width, height = Height;
         double frameScale = DefaultFps / (double)EffectiveFps;
+        double step = speedMultiplier * frameScale;
 
         for (int i = 0; i < count; i++)
         {
             var particle = particles[i];
 
-            particle.Phase += 0.025 * speedMultiplier * frameScale;
+            particle.Phase += 0.025 * step;
 
             if (snowStyle == 0)
             {
-                particle.Y += particle.BaseSpeed * speedMultiplier * frameScale;
-                particle.X += particle.Drift * speedMultiplier * frameScale;
+                particle.Y += particle.BaseSpeed * step;
+                particle.X += particle.Drift * step;
             }
             else
             {
                 bool detailed = snowStyle == 2;
                 double sway = Math.Sin(particle.Phase * 1.45);
                 double drift = Math.Cos(particle.Phase * .67);
-                double step = speedMultiplier * frameScale;
                 particle.Y += particle.BaseSpeed * (1 + drift * .2) * step;
                 particle.X += (particle.Drift + sway * (detailed ? .93 : .57)) * step;
                 particle.Rotation.Angle = (particle.Phase * (detailed ? 39 : 22) + sway * 13) % 360;
             }
 
-            if (particle.Y > Height)
+            if (particle.Y > height)
             {
                 particle.Y = -30;
-                particle.X = random.NextDouble() * Width;
+                particle.X = random.NextDouble() * width;
             }
 
-            if (particle.X > Width) particle.X = 0;
-            if (particle.X < 0) particle.X = Width;
+            if (particle.X > width) particle.X = 0;
+            if (particle.X < 0) particle.X = width;
 
             particle.Position.X = particle.X;
             particle.Position.Y = particle.Y;

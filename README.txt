@@ -1,24 +1,17 @@
 Wseasons
 
-A WPF desktop overlay application for animated weather and a pixel cat.
+Animated weather, desktop pets and an optional paw cursor for Windows 10/11.
 
-Requirements:
-- Windows 10/11
-- .NET 8 SDK
+Run the Windows x64 release:
+  Extract the entire ZIP into one folder and open Wseasons.exe.
+  The self-contained package includes the .NET runtime.
+  Closing the menu leaves Wseasons running. Use the tray menu to exit.
 
-Build:
+Build with the .NET 8 SDK on Windows:
   dotnet build -c Release
-
-Publish self-contained (Windows x64):
   dotnet publish -c Release -r win-x64 --self-contained true
 
-Assets are embedded as WPF resources under Assets/.
-Settings are stored in %AppData%\DesktopSeasons\settings.json.
-
-Fixes in this package:
-- Persist selected weather effect, enabled state, styles and cat state.
-- Restore effect state on startup.
-- Pause animation also pauses Pixel Cat.
-- Low-resource mode lowers Pixel Cat's update frequency.
-- Validate and safely write settings; keep a backup of malformed settings.
-- Embed PixelCat.png so it is available in published builds.
+Settings: %AppData%\DesktopSeasons\settings.json
+Weather styles and enabled pets are restored on startup. The main switch
+can restore the previous combination during the current session.
+Pet drawings are built in code and require no separate sprite files.

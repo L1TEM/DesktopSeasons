@@ -157,32 +157,34 @@ public partial class RainWindow : Window
 
     private void UpdateRain(object? sender, EventArgs e)
     {
+        double width = Width, height = Height;
         double frameScale = DefaultFps / (double)EffectiveFps;
-        for (int i = 0; i < EffectiveParticleCount; i++)
+        double step = speedMultiplier * frameScale;
+        int count = EffectiveParticleCount;
+        for (int i = 0; i < count; i++)
         {
             var p = particles[i];
             if (rainStyle == 0)
             {
-                p.Phase += .025 * speedMultiplier * frameScale;
-                p.Y += p.BaseSpeed * speedMultiplier * frameScale;
-                p.X += p.Drift * speedMultiplier * frameScale;
+                p.Phase += .025 * step;
+                p.Y += p.BaseSpeed * step;
+                p.X += p.Drift * step;
                 p.X += Math.Sin(p.Phase) * .03 * frameScale;
-                if (p.Y > Height + p.Length) { p.Y = -p.Length - random.NextDouble() * 100; p.X = random.NextDouble() * Width; }
+                if (p.Y > height + p.Length) { p.Y = -p.Length - random.NextDouble() * 100; p.X = random.NextDouble() * width; }
             }
             else
             {
-                AdvanceDrop(p, frameScale);
+                AdvanceDrop(p, step, height);
             }
 
-            if (p.X > Width + 20) p.X = -10;
-            if (p.X < -20) p.X = Width + 10;
+            if (p.X > width + 20) p.X = -10;
+            if (p.X < -20) p.X = width + 10;
             PositionParticle(p);
         }
     }
 
-    private void AdvanceDrop(RainParticle p, double frameScale)
+    private void AdvanceDrop(RainParticle p, double step, double height)
     {
-        double step = speedMultiplier * frameScale;
         if (p.SplashTime > 0)
         {
             p.SplashTime -= step;
@@ -204,7 +206,7 @@ public partial class RainWindow : Window
         p.X += drift * step;
         p.Y += p.BaseSpeed * step;
 
-        double ground = Height - 3;
+        double ground = height - 3;
         if (rainStyle == 2 && p.Opacity > .64 && p.Y + p.Length >= ground)
         {
             p.X += -Math.Sin(p.Wind.Angle * Math.PI / 180) * p.Length - 8;
@@ -216,7 +218,7 @@ public partial class RainWindow : Window
             p.Drop.Opacity = p.Opacity;
             p.Wind.Angle = 0;
         }
-        else if (p.Y > Height + p.Length)
+        else if (p.Y > height + p.Length)
         {
             Respawn(p);
         }

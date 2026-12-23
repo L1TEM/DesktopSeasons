@@ -1,12 +1,9 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using WpfColor = System.Windows.Media.Color;
@@ -18,10 +15,10 @@ public enum PetKind { Dog, Rat, Pigeon }
 
 public partial class PetWindow : Window
 {
-    private readonly PetKind kind;
+
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(35) };
     private readonly Random random = new();
-    private readonly System.Windows.Controls.Image sprite = new();
+    private const int BirdWidth = 90, BirdHeight = 80;
     private Canvas? pigeonVisual;
     private readonly PetMotion? motion;
     private readonly TranslateTransform move = new();
@@ -29,7 +26,7 @@ public partial class PetWindow : Window
     private readonly ScaleTransform flip = new(1, 1);
     private readonly TransformGroup transforms = new();
     private double x = 80, floorY, jumpHeight, jumpSpeed;
-    private int ticks, duration = 100, frame;
+    private int ticks, duration = 100;
     private bool right = true, paused, lowResourceMode;
     private enum AnimationState { Walk, Pause, Hop, Shake, Sit, Groom, Lie }
     private AnimationState state = AnimationState.Walk;
@@ -52,46 +49,39 @@ public partial class PetWindow : Window
         paused = value;
         if (motion != null) motion.SetPaused(value);
         else if (paused) timer.Stop();
-        else if (IsLoaded && !timer.IsEnabled)
-        {
-
-            timer.Start();
-        }
+        else if (IsLoaded && !timer.IsEnabled) timer.Start();
     }
 
     public PetWindow(PetKind petKind)
     {
-        kind = petKind;
+
         InitializeComponent();
-        sprite.Stretch = Stretch.Uniform;
-        sprite.Width = kind == PetKind.Dog ? 79 : 150;
-        sprite.Height = kind == PetKind.Dog ? 74 : 62;
-        RenderOptions.SetBitmapScalingMode(sprite, BitmapScalingMode.NearestNeighbor);
-        transforms.Children.Add(move);
-        transforms.Children.Add(rotate);
-        transforms.Children.Add(flip);
-        sprite.RenderTransform = transforms;
-        if (kind != PetKind.Pigeon)
+        if (petKind == PetKind.Pigeon)
+        {
+            transforms.Children.Add(move);
+            transforms.Children.Add(rotate);
+            transforms.Children.Add(flip);
+            pigeonVisual = DrawPigeon();
+            PetCanvas.Children.Add(pigeonVisual);
+        }
+        else
         {
             ShowActivated = false;
-            sprite.Source = PetSprite.Load(kind == PetKind.Dog ? "PetDog.png" : "PetRat.png");
-            motion = new PetMotion(kind == PetKind.Dog ? PetSpecies.Dog : PetSpecies.Rat,
-                sprite.Width, sprite.Height, facesRight: kind == PetKind.Rat);
-
+            motion = petKind == PetKind.Dog
+                ? new PetMotion(PetSpecies.Dog, 79, 74)
+                : new PetMotion(PetSpecies.Rat, 150, 62);
+            PetCanvas.Children.Add(motion.Visual);
         }
-        else { sprite.Width = 90; sprite.Height = 80; DrawPigeon(); }
-        if (kind == PetKind.Pigeon && pigeonVisual != null) PetCanvas.Children.Add(pigeonVisual);
-        else PetCanvas.Children.Add(motion?.Attach(sprite) ?? sprite);
         Loaded += (_, _) =>
         {
             Left = SystemParameters.VirtualScreenLeft; Top = SystemParameters.VirtualScreenTop;
             Width = SystemParameters.VirtualScreenWidth; Height = SystemParameters.VirtualScreenHeight;
-            floorY = SystemParameters.WorkArea.Bottom - SystemParameters.VirtualScreenTop - sprite.Height + (motion?.GroundOffset ?? 4);
+            floorY = SystemParameters.WorkArea.Bottom - SystemParameters.VirtualScreenTop - (motion?.Visual.Height ?? BirdHeight - 4);
             x = Math.Max(10, Width * 0.18);
             SetClickThrough();
             if (motion != null)
             {
-                motion.Start(this, Width * (kind == PetKind.Dog ? .35 : .48), floorY, paused);
+                motion.Start(this, Width * (petKind == PetKind.Dog ? .35 : .48), floorY, paused);
                 return;
             }
             Render();
@@ -102,9 +92,9 @@ public partial class PetWindow : Window
     }
 
     // Голубь оставлен в пиксельном стиле; крылья меняют положение в каждом кадре.
-    private void DrawPigeon()
+    private Canvas DrawPigeon()
     {
-        var bird = new Canvas { Width = 90, Height = 80, RenderTransform = transforms };
+        var bird = new Canvas { Width = BirdWidth, Height = BirdHeight, RenderTransform = transforms };
         WpfColor dark = WpfColor.FromRgb(58, 65, 73), gray = WpfColor.FromRgb(135, 146, 153), pale = WpfColor.FromRgb(190, 194, 198);
         void P(int gx, int gy, int w, int h, WpfColor c)
         {
@@ -115,32 +105,32 @@ public partial class PetWindow : Window
         P(10,4,4,5,dark); P(11,5,2,3,gray); P(4,6,3,3,dark); P(5,7,2,2,gray);
         P(13,7,3,1,WpfColor.FromRgb(219,148,80)); P(8,6,1,1,dark);
         P(6,13,1,3,dark); P(10,13,1,3,dark); P(5,15,3,1,WpfColor.FromRgb(219,148,80)); P(9,15,3,1,WpfColor.FromRgb(219,148,80));
-        pigeonVisual = bird;
+        return bird;
     }
 
     private void Tick(object? sender, EventArgs e)
     {
         if (paused) return;
-        ticks++; frame++;
+        ticks++;
         switch (state)
         {
             case AnimationState.Walk:
                 x += right ? 1.65 : -1.65;
                 move.Y = Math.Sin(ticks / 3.2) * 2.5;
-                if (x >= Width - sprite.Width - 8) { x = Width - sprite.Width - 8; right = false; }
+                if (x >= Width - BirdWidth - 8) { x = Width - BirdWidth - 8; right = false; }
                 if (x <= 8) { x = 8; right = true; }
                 break;
             case AnimationState.Hop:
-                x += jumpSpeed; jumpHeight = Math.Sin(Math.PI * ticks / duration) * (kind == PetKind.Rat ? 20 : 38);
+                x += jumpSpeed; jumpHeight = Math.Sin(Math.PI * ticks / duration) * 38;
                 if (x < 8) { x = 8; jumpSpeed = Math.Abs(jumpSpeed); right = true; }
-                if (x > Width - sprite.Width - 8) { x = Width - sprite.Width - 8; jumpSpeed = -Math.Abs(jumpSpeed); right = false; }
+                if (x > Width - BirdWidth - 8) { x = Width - BirdWidth - 8; jumpSpeed = -Math.Abs(jumpSpeed); right = false; }
                 if (ticks >= duration) { jumpHeight = 0; NextState(); }
                 break;
             case AnimationState.Shake: rotate.Angle = Math.Sin(ticks * 2.2) * 5; break;
             case AnimationState.Groom: move.Y = Math.Sin(ticks / 2.7) * 1.5; break;
             default: move.Y = 0; break;
         }
-        if (kind == PetKind.Pigeon && pigeonVisual != null)
+        if (pigeonVisual != null)
             pigeonVisual.RenderTransform = transforms;
         if (state != AnimationState.Hop && ticks >= duration) NextState();
         Render();
@@ -161,9 +151,9 @@ public partial class PetWindow : Window
 
     private void Render()
     {
-        var target = kind == PetKind.Pigeon ? (FrameworkElement?)pigeonVisual : sprite;
+        var target = pigeonVisual;
         if (target != null) { Canvas.SetLeft(target, x); Canvas.SetTop(target, floorY - jumpHeight); target.RenderTransform = transforms; }
-        flip.ScaleX = kind == PetKind.Dog ? (right ? -1 : 1) : (right ? 1 : -1);
+        flip.ScaleX = right ? 1 : -1;
         move.Y = state == AnimationState.Walk ? Math.Sin(ticks / 3.2) * 2.5 : state == AnimationState.Groom ? Math.Sin(ticks / 2.7) * 1.5 : 0;
     }
 

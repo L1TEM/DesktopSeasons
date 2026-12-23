@@ -56,7 +56,7 @@
                                    Margin="0,0,0,0"/>
 
                         <Border Background="{StaticResource NavSelectedBrush}" BorderBrush="{StaticResource NavSelectedOutline}" BorderThickness="1" CornerRadius="9" Padding="9,4" Margin="12,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="1.3.5 BETA" Foreground="#C6BDFF" FontSize="9" FontWeight="Bold"/>
+                            <TextBlock Text="{x:Static local:MainWindow.ReleaseLabel}" Foreground="#C6BDFF" FontSize="9" FontWeight="Bold"/>
                         </Border>
 
                     </StackPanel>
@@ -185,7 +185,7 @@
                                     Background="{StaticResource DividerBrush}"
                                     Margin="0,0,0,8"/>
 
-                            <TextBlock Text="Версия 1.3.5 Beta"
+                            <TextBlock Text="{x:Static local:MainWindow.VersionCaption}"
                                        Foreground="#ABAAB7"
                                        FontSize="10"
                                        FontWeight="Bold"/>
@@ -269,7 +269,7 @@
                                                        FontSize="14"
                                                        FontWeight="Medium"/>
 
-                                            <TextBlock Text="Система атмосферных эффектов"
+                                            <TextBlock x:Name="StatusDetails" Text="Система атмосферных эффектов"
                                                        Foreground="{StaticResource SecondaryBrush}"
                                                        FontSize="11"
                                                        Margin="0,5,0,0"/>
@@ -549,7 +549,7 @@
                                                       Foreground="{StaticResource TextBrush}"
                                                       FontSize="13"/>
 
-                                            <TextBlock Text="Ограничивает количество снежинок и частоту кадров."
+                                            <TextBlock Text="Снижает частоту кадров и ограничивает количество частиц."
                                                        Foreground="{StaticResource SecondaryBrush}"
                                                        FontSize="11"
                                                        Margin="0,4,0,0"
@@ -636,7 +636,7 @@
                                                        FontSize="18"
                                                        FontWeight="SemiBold"/>
 
-                                            <TextBlock Text="Версия 1.3.5 Beta"
+                                            <TextBlock Text="{x:Static local:MainWindow.VersionCaption}"
                                                        Foreground="{StaticResource SecondaryBrush}"
                                                        Margin="0,8,0,0"/>
 
@@ -762,7 +762,7 @@
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                                 <Border Width="40" Height="40" Background="#232536" CornerRadius="24" VerticalAlignment="Center"><TextBlock Text="❄" Foreground="{StaticResource TextBrush}" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0"><TextBlock Text="Снег" Foreground="{StaticResource TextBrush}" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="Падающие снежинки" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,5,0,0"/></StackPanel>
-                                                <ToggleButton x:Name="SnowToggleButton" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Snow" Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
+                                                <ToggleButton x:Name="SnowToggleButton" AutomationProperties.Name="Снег" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Snow" Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
                                             </Grid>
                                             <StackPanel Grid.Row="1" Margin="0,9,0,0">
 
@@ -781,7 +781,7 @@
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                                 <Border Width="40" Height="40" Background="#152B34" CornerRadius="24" VerticalAlignment="Center"><TextBlock Text="🌧" Foreground="{StaticResource TextBrush}" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0"><TextBlock Text="Дождь" Foreground="{StaticResource TextBrush}" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="Дождевые капли" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,5,0,0"/></StackPanel>
-                                                <ToggleButton x:Name="RainToggleButton" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Rain" Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
+                                                <ToggleButton x:Name="RainToggleButton" AutomationProperties.Name="Дождь" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Rain" Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
                                             </Grid>
                                             <StackPanel Grid.Row="1" Margin="0,9,0,0">
 
@@ -800,7 +800,7 @@
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                                 <Border Width="40" Height="40" Background="#59402D" CornerRadius="24" VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock Text="❧" FontSize="27" Foreground="#F3A54A" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Осенние листья" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/><TextBlock Text="Падающие листья" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,5,0,0"/></StackPanel>
-                                                <ToggleButton x:Name="LeavesToggleButton" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Leaves" Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
+                                                <ToggleButton x:Name="LeavesToggleButton" AutomationProperties.Name="Осенние листья" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Leaves" Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
                                             </Grid>
                                             <StackPanel Grid.Row="1" Margin="0,9,0,0">
 
@@ -819,7 +819,7 @@
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                                 <Border Width="40" Height="40" Background="#4D354D" CornerRadius="24" VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock Text="✿" FontSize="25" Foreground="#F08DBB" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Сакура" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/><TextBlock Text="Падающие лепестки" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,5,0,0"/></StackPanel>
-                                                <ToggleButton x:Name="SakuraToggleButton" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Sakura" Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
+                                                <ToggleButton x:Name="SakuraToggleButton" AutomationProperties.Name="Сакура" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Sakura" Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
                                             </Grid>
                                             <StackPanel Grid.Row="1" Margin="0,9,0,0">
 
@@ -867,7 +867,7 @@
                                                 <TextBlock Text="Ратник" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/>
                                                 <TextBlock Text="Версия 1.3.4 Beta" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,8,0" TextWrapping="Wrap"/>
                                             </StackPanel>
-                                            <ToggleButton x:Name="CatToggleButton" AutomationProperties.Name="Ратник" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="CatToggle_Checked" Unchecked="CatToggle_Unchecked"/>
+                                            <ToggleButton x:Name="CatToggleButton" AutomationProperties.Name="Ратник" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="PetToggle_Changed" Unchecked="PetToggle_Changed"/>
                                         </Grid>
                                     </Border>
                                     <Border Padding="12,6" Style="{StaticResource CardStyle}" Margin="0,0,0,4">
@@ -885,7 +885,7 @@
                                                       Data="M16,22 Q20,20 24,22 Q20,29 16,22Z"/>
                                             </Canvas>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Тофа" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/><TextBlock Text="Версия 0.6 (милая вкусняшка🥰)" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,8,0" TextWrapping="Wrap"/></StackPanel>
-                                            <ToggleButton x:Name="DogToggleButton" AutomationProperties.Name="Тофа" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="DogToggle_Checked" Unchecked="DogToggle_Unchecked"/>
+                                            <ToggleButton x:Name="DogToggleButton" AutomationProperties.Name="Тофа" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="PetToggle_Changed" Unchecked="PetToggle_Changed"/>
                                         </Grid>
                                     </Border>
                                     <Border Padding="12,6" Style="{StaticResource CardStyle}" Margin="0,0,0,4">
@@ -901,7 +901,7 @@
                                                       Data="M17,30 Q20,28 23,30 L20,34Z"/>
                                             </Canvas>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Рататуй" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/><TextBlock Text="Версия 0.2 Beta (мне бы кто готовил🥺)" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,8,0" TextWrapping="Wrap"/></StackPanel>
-                                            <ToggleButton x:Name="RatToggleButton" AutomationProperties.Name="Рататуй" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="RatToggle_Checked" Unchecked="RatToggle_Unchecked"/>
+                                            <ToggleButton x:Name="RatToggleButton" AutomationProperties.Name="Рататуй" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="PetToggle_Changed" Unchecked="PetToggle_Changed"/>
                                         </Grid>
                                     </Border>
                                     <Border Padding="12,6" Style="{StaticResource CardStyle}" Margin="0,0,0,4">
@@ -917,7 +917,7 @@
                                                       Data="M21,14 A2,2 0 1 0 25,14 A2,2 0 1 0 21,14Z"/>
                                             </Canvas>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Уебище" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/><TextBlock Text="Версия 0.0.2 Beta (я хз че сним🤮)" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,8,0" TextWrapping="Wrap"/></StackPanel>
-                                            <ToggleButton x:Name="PigeonToggleButton" AutomationProperties.Name="Уебище" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="PigeonToggle_Checked" Unchecked="PigeonToggle_Unchecked"/>
+                                            <ToggleButton x:Name="PigeonToggleButton" AutomationProperties.Name="Уебище" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="PetToggle_Changed" Unchecked="PetToggle_Changed"/>
                                         </Grid>
                                     </Border>
                                 </StackPanel>
