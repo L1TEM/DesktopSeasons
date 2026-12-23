@@ -25,8 +25,6 @@ public partial class MainWindow : Window
     private PetWindow? dogWindow;
     private PetWindow? ratWindow;
     private PetWindow? pigeonWindow;
-    private MacDock? macDock;
-    private string selectedEffect = "Snow";
     private int selectedSnowStyle = 0;
     private int selectedRainStyle = 0;
     private int selectedLeavesStyle = 0;
@@ -50,7 +48,6 @@ public partial class MainWindow : Window
 
     private bool loadingSettings;
     private bool allowExit;
-    private bool snowTransition;
     private bool updatingToggleStates;
 
     private const string RunRegistryPath =
@@ -79,10 +76,7 @@ public partial class MainWindow : Window
         selectedRainStyle = settings.RainStyle;
         selectedLeavesStyle = settings.LeavesStyle;
         selectedSakuraStyle = settings.SakuraStyle;
-        selectedEffect = settings.ActiveWeather;
         AutoStartCheckBox.IsChecked = IsAutoStartEnabled();
-        // Mac Dock временно отключён из интерфейса.
-        settings.MacDockEnabled = false;
 
         loadingSettings = false;
 
@@ -103,13 +97,7 @@ public partial class MainWindow : Window
         Loaded -= RestoreEffectsOnStartup;
         if (settings.WeatherEnabled || settings.SnowEnabled)
         {
-            switch (settings.ActiveWeather)
-            {
-                case "Rain": StartRain(); break;
-                case "Leaves": StartLeaves(); break;
-                case "Sakura": StartSakura(); break;
-                default: StartSnow(); break;
-            }
+            StartWeather(settings.ActiveWeather);
             await Task.Delay(400);
             if (allowExit) return;
         }
@@ -290,13 +278,10 @@ public partial class MainWindow : Window
             button.Tag != null &&
             int.TryParse(button.Tag.ToString(), out int index))
         {
-            MainTabs.SelectedIndex = index;
+            if (index == MainTabs.SelectedIndex) return;
             UpdateNavigationSelection(index);
+            MainTabs.SelectedIndex = index;
             AnimateSelectedPage();
-
-            // Убираем фокус с нажатой кнопки, чтобы визуальное состояние
-            // не сохранялось после перехода на другую страницу.
-            Keyboard.ClearFocus();
         }
     }
 
@@ -304,17 +289,13 @@ public partial class MainWindow : Window
     {
         int navigationIndex = selectedIndex switch
         {
-            5 => 1,
-            6 => 4,
+            5 or 6 => MainTabs.SelectedIndex == 4 ? 4 : 1,
             _ => selectedIndex
         };
 
-        foreach (var button in FindVisualChildren<System.Windows.Controls.Button>(this))
+        foreach (System.Windows.Controls.Button button in NavigationItems.Children)
         {
-            if (!ReferenceEquals(button.Style, FindResource("NavigationButton")) ||
-                !int.TryParse(button.Tag?.ToString(), out int index))
-                continue;
-
+            if (!int.TryParse(button.Tag?.ToString(), out int index)) continue;
             bool selected = index == navigationIndex;
             button.Background = selected
                 ? (System.Windows.Media.Brush)FindResource("NavSelectedBrush")
@@ -327,210 +308,118 @@ public partial class MainWindow : Window
                 : (System.Windows.Media.Brush)FindResource("SecondaryBrush");
         }
     }
+    private static readonly DoubleAnimation PageFade = CreateTransition(.54, 1, 150);
+    private static readonly DoubleAnimation PageSlide = CreateTransition(5, 0, 190);
+
+    private static DoubleAnimation CreateTransition(double from, double to, int milliseconds)
+    {
+        var animation = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(milliseconds))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop
+        };
+        animation.Freeze();
+        return animation;
+    }
+
     private void AnimateSelectedPage()
     {
         if (MainTabs.SelectedContent is not UIElement page)
             return;
 
-        page.BeginAnimation(UIElement.OpacityProperty, null);
-        page.Opacity = 0;
-        page.RenderTransform = new System.Windows.Media.TranslateTransform(0, 7);
+        page.BeginAnimation(UIElement.OpacityProperty, PageFade);
+        if (settings.LowResourceMode) return;
 
-        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260))
+        if (page.RenderTransform is not System.Windows.Media.TranslateTransform slide || slide.IsFrozen)
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-        var slideIn = new DoubleAnimation(7, 0, TimeSpan.FromMilliseconds(300))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-
-        page.BeginAnimation(UIElement.OpacityProperty, fadeIn);
-        ((System.Windows.Media.TranslateTransform)page.RenderTransform).BeginAnimation(
-            System.Windows.Media.TranslateTransform.YProperty, slideIn);
-    }
-    private static System.Collections.Generic.IEnumerable<T>
-        FindVisualChildren<T>(DependencyObject parent)
-        where T : DependencyObject
-    {
-        if (parent == null)
-            yield break;
-
-        int count =
-            System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
-
-        for (int i = 0; i < count; i++)
-        {
-            DependencyObject child =
-                System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
-
-            if (child is T result)
-                yield return result;
-
-            foreach (T descendant in FindVisualChildren<T>(child))
-                yield return descendant;
+            slide = new System.Windows.Media.TranslateTransform();
+            page.RenderTransform = slide;
         }
-    }
-
-
-    // MACOS DOCK
-    private void MacDockToggle_Changed(object sender, RoutedEventArgs e)
-    {
-        // Функция временно отключена. Код Dock сохранён ниже для будущего включения.
-        settings.MacDockEnabled = false;
-        SaveSettings();
-    }
-
-    private void ShowMacDock()
-    {
-        if (macDock != null)
-            return;
-
-        try
-        {
-            var dock = new MacDock();
-            dock.Closed += (_, _) =>
-            {
-                if (macDock == dock)
-                    macDock = null;
-            };
-
-            dock.Show();
-            macDock = dock;
-        }
-        catch (Exception ex)
-        {
-            macDock = null;
-            settings.MacDockEnabled = false;
-
-            SaveSettings();
-
-            System.Windows.MessageBox.Show(
-                $"Ошибка создания окна Mac Dock:\n\n{ex}",
-                "DesktopSeasons",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
-        }
-    }
-
-    private void HideMacDock()
-    {
-        macDock?.Close();
-        macDock = null;
+        slide.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, PageSlide);
     }
 
     // ЭФФЕКТЫ
 
     private bool IsEffectActive => snowWindow != null || rainWindow != null || leavesWindow != null || sakuraWindow != null || catWindow != null || dogWindow != null || ratWindow != null || pigeonWindow != null;
 
-    private void StartSnow()
+    private Window? fadingWeather;
+    private Window? CurrentWeather => (Window?)snowWindow ?? (Window?)rainWindow ?? (Window?)leavesWindow ?? sakuraWindow;
+
+    private void StartWeather(string kind)
     {
-        if (snowWindow != null || snowTransition)
-            return;
-
-        CloseRainImmediately();
-        CloseLeavesImmediately();
-        CloseSakuraImmediately();
-
-        snowWindow = new SnowWindow();
-        snowWindow.Intensity = (int)IntensitySlider.Value;
-        snowWindow.SpeedMultiplier = SpeedSlider.Value;
-        snowWindow.SnowStyle = selectedSnowStyle;
-        ApplyPerformanceSettings();
-
-        snowWindow.Opacity = 0;
-        snowWindow.Show();
-        snowTransition = true;
-
-        var fadeIn = new DoubleAnimation
+        if (CurrentWeather != null && settings.ActiveWeather == kind) return;
+        CloseWeather();
+        int intensity = (int)IntensitySlider.Value;
+        double speed = SpeedSlider.Value;
+        Window window = kind switch
         {
-            From = 0,
-            To = 1,
-            Duration = TimeSpan.FromMilliseconds(350),
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            "Rain" => rainWindow = new RainWindow { Intensity = intensity, SpeedMultiplier = speed, RainStyle = selectedRainStyle },
+            "Leaves" => leavesWindow = new LeavesWindow { Intensity = intensity, SpeedMultiplier = speed, LeavesStyle = selectedLeavesStyle },
+            "Sakura" => sakuraWindow = new SakuraWindow { Intensity = intensity, SpeedMultiplier = speed, SakuraStyle = selectedSakuraStyle },
+            _ => snowWindow = new SnowWindow { Intensity = intensity, SpeedMultiplier = speed, SnowStyle = selectedSnowStyle }
         };
+        ApplyPerformanceSettings();
+        window.Show();
+        if (!settings.LowResourceMode)
+            window.BeginAnimation(OpacityProperty, CreateTransition(0, 1, 260));
 
-        fadeIn.Completed += (_, _) => snowTransition = false;
-        snowWindow.BeginAnimation(Window.OpacityProperty, fadeIn);
-
-        selectedEffect = "Snow";
-        settings.SnowEnabled = true;
+        settings.ActiveWeather = kind;
+        settings.SnowEnabled = kind == "Snow";
         settings.WeatherEnabled = true;
-        settings.ActiveWeather = "Snow";
         SaveSettings();
         UpdateInterface();
     }
 
-    private void StartRain()
+    private Window? DetachWeather()
     {
-        if (rainWindow != null || snowTransition)
-            return;
+        var window = CurrentWeather;
+        snowWindow = null;
+        rainWindow = null;
+        leavesWindow = null;
+        sakuraWindow = null;
+        return window;
+    }
 
-        CloseSnowImmediately();
-        CloseLeavesImmediately();
-        CloseSakuraImmediately();
+    private void CloseWeather()
+    {
+        DetachWeather()?.Close();
+        var outgoing = fadingWeather;
+        fadingWeather = null;
+        outgoing?.Close();
+    }
 
-        rainWindow = new RainWindow();
-        rainWindow.Intensity = (int)IntensitySlider.Value;
-        rainWindow.SpeedMultiplier = SpeedSlider.Value;
-        rainWindow.RainStyle = selectedRainStyle;
-        ApplyPerformanceSettings();
-
-        rainWindow.Opacity = 0;
-        rainWindow.Show();
-        snowTransition = true;
-
-        var fadeIn = new DoubleAnimation
+    private void StopWeather()
+    {
+        var window = DetachWeather();
+        if (window == null) return;
+        settings.SnowEnabled = false;
+        settings.WeatherEnabled = false;
+        if (settings.LowResourceMode || fullscreenPaused)
+            window.Close();
+        else
         {
-            From = 0,
-            To = 1,
-            Duration = TimeSpan.FromMilliseconds(350),
-            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-        };
-
-        fadeIn.Completed += (_, _) => snowTransition = false;
-        rainWindow.BeginAnimation(Window.OpacityProperty, fadeIn);
-
-        selectedEffect = "Rain";
-        settings.SnowEnabled = true;
-        settings.WeatherEnabled = true;
-        settings.ActiveWeather = "Rain";
+            fadingWeather = window;
+            var fade = new DoubleAnimation(window.Opacity, 0, TimeSpan.FromMilliseconds(200));
+            fade.Completed += (_, _) =>
+            {
+                if (fadingWeather != window) return;
+                fadingWeather = null;
+                window.Close();
+            };
+            window.BeginAnimation(OpacityProperty, fade);
+        }
         SaveSettings();
         UpdateInterface();
     }
 
-    private void StartLeaves()
+    private void WeatherToggle_Changed(object sender, RoutedEventArgs e)
     {
-        if (snowTransition) return;
-        CloseSnowImmediately(); CloseRainImmediately(); CloseLeavesImmediately(); CloseSakuraImmediately();
-        leavesWindow = new LeavesWindow { Intensity = (int)IntensitySlider.Value, SpeedMultiplier = SpeedSlider.Value, LeavesStyle = selectedLeavesStyle };
-        ApplyPerformanceSettings();
-        leavesWindow.Show();
-        selectedEffect = "Leaves";
-        settings.SnowEnabled = true;
-        settings.WeatherEnabled = true;
-        settings.ActiveWeather = "Leaves";
-        SaveSettings();
-        UpdateInterface();
+        if (updatingToggleStates || sender is not System.Windows.Controls.Primitives.ToggleButton button ||
+            button.Tag is not string kind) return;
+        if (button.IsChecked == true) StartWeather(kind);
+        else if (settings.ActiveWeather == kind) StopWeather();
     }
 
-    private void StartSakura()
-    {
-        if (snowTransition) return;
-        CloseSnowImmediately(); CloseRainImmediately(); CloseLeavesImmediately(); CloseSakuraImmediately();
-        sakuraWindow = new SakuraWindow { Intensity = (int)IntensitySlider.Value, SpeedMultiplier = SpeedSlider.Value, SakuraStyle = selectedSakuraStyle };
-        ApplyPerformanceSettings();
-        sakuraWindow.Show();
-        selectedEffect = "Sakura";
-        settings.SnowEnabled = true;
-        settings.WeatherEnabled = true;
-        settings.ActiveWeather = "Sakura";
-        SaveSettings();
-        UpdateInterface();
-    }
-
-    private void CloseLeavesImmediately() { if (leavesWindow == null) return; leavesWindow.Close(); leavesWindow = null; }
-    private void CloseSakuraImmediately() { if (sakuraWindow == null) return; sakuraWindow.Close(); sakuraWindow = null; }
     private void CloseCatImmediately() { if (catWindow == null) return; catWindow.Close(); catWindow = null; }
     private void StopCat() { CloseCatImmediately(); settings.CatEnabled = false; SaveSettings(); UpdateInterface(); }
     private void StartCat()
@@ -567,257 +456,27 @@ public partial class MainWindow : Window
     private void PigeonToggle_Checked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && pigeonWindow == null) StartPigeon(); }
     private void PigeonToggle_Unchecked(object sender, RoutedEventArgs e) { if (!updatingToggleStates && pigeonWindow != null) StopPigeon(); }
 
-    private void StopLeaves() { CloseLeavesImmediately(); settings.WeatherEnabled = false; settings.SnowEnabled = false; SaveSettings(); UpdateInterface(); }
-    private void StopSakura() { CloseSakuraImmediately(); settings.WeatherEnabled = false; settings.SnowEnabled = false; SaveSettings(); UpdateInterface(); }
-
-    private void LeavesToggle_Checked(object sender, RoutedEventArgs e)
+    private void ToggleEffects()
     {
-        if (updatingToggleStates || snowTransition) return;
-        if (leavesWindow == null) StartLeaves();
-    }
-    private void LeavesToggle_Unchecked(object sender, RoutedEventArgs e)
-    {
-        if (updatingToggleStates || snowTransition) return;
-        if (leavesWindow != null) StopLeaves();
-    }
-    private void SakuraToggle_Checked(object sender, RoutedEventArgs e)
-    {
-        if (updatingToggleStates || snowTransition) return;
-        if (sakuraWindow == null) StartSakura();
-    }
-    private void SakuraToggle_Unchecked(object sender, RoutedEventArgs e)
-    {
-        if (updatingToggleStates || snowTransition) return;
-        if (sakuraWindow != null) StopSakura();
-    }
-
-    private void CloseSnowImmediately()
-    {
-        if (snowWindow == null)
-            return;
-
-        snowWindow.Close();
-        snowWindow = null;
-    }
-
-    private void CloseRainImmediately()
-    {
-        if (rainWindow == null)
-            return;
-
-        rainWindow.Close();
-        rainWindow = null;
-    }
-
-    private void StopSnow()
-    {
-        if (snowWindow == null || snowTransition)
-            return;
-
-        var windowToClose = snowWindow;
-        snowTransition = true;
-
-        if (allowExit)
-        {
-            windowToClose.Close();
-            snowWindow = null;
-            snowTransition = false;
-        }
-        else
-        {
-            var fadeOut = new DoubleAnimation
-            {
-                From = windowToClose.Opacity,
-                To = 0,
-                Duration = TimeSpan.FromMilliseconds(300),
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
-            };
-
-            fadeOut.Completed += (_, _) =>
-            {
-                windowToClose.Close();
-                if (snowWindow == windowToClose)
-                    snowWindow = null;
-
-                snowTransition = false;
-                settings.SnowEnabled = false;
-                settings.WeatherEnabled = false;
-                SaveSettings();
-                UpdateInterface();
-            };
-
-            windowToClose.BeginAnimation(Window.OpacityProperty, fadeOut);
-        }
-
-        if (allowExit)
-        {
-            settings.SnowEnabled = false;
-            settings.WeatherEnabled = false;
-            SaveSettings();
-            UpdateInterface();
-        }
-    }
-
-    private void StopRain()
-    {
-        if (rainWindow == null || snowTransition)
-            return;
-
-        var windowToClose = rainWindow;
-        snowTransition = true;
-
-        if (allowExit)
-        {
-            windowToClose.Close();
-            rainWindow = null;
-            snowTransition = false;
-        }
-        else
-        {
-            var fadeOut = new DoubleAnimation
-            {
-                From = windowToClose.Opacity,
-                To = 0,
-                Duration = TimeSpan.FromMilliseconds(300),
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
-            };
-
-            fadeOut.Completed += (_, _) =>
-            {
-                windowToClose.Close();
-                if (rainWindow == windowToClose)
-                    rainWindow = null;
-
-                snowTransition = false;
-                settings.SnowEnabled = false;
-                settings.WeatherEnabled = false;
-                SaveSettings();
-                UpdateInterface();
-            };
-
-            windowToClose.BeginAnimation(Window.OpacityProperty, fadeOut);
-        }
-
-        if (allowExit)
-        {
-            settings.SnowEnabled = false;
-            settings.WeatherEnabled = false;
-            SaveSettings();
-            UpdateInterface();
-        }
-    }
-
-    private void ToggleSnow()
-    {
-        if (snowTransition)
-            return;
-
         if (!IsEffectActive)
         {
-            StartSelectedEffect();
+            StartWeather(settings.ActiveWeather);
             return;
         }
 
-        if (snowWindow != null) StopSnow();
-        else if (rainWindow != null) StopRain();
-        else if (leavesWindow != null) StopLeaves();
-        else if (sakuraWindow != null) StopSakura();
-
+        StopWeather();
         if (catWindow != null) StopCat();
         if (dogWindow != null) StopDog();
         if (ratWindow != null) StopRat();
         if (pigeonWindow != null) StopPigeon();
     }
 
-    private void StartSelectedEffect()
-    {
-        switch (selectedEffect)
-        {
-            case "Rain": StartRain(); break;
-            case "Leaves": StartLeaves(); break;
-            case "Sakura": StartSakura(); break;
-            case "Cat": StartCat(); break;
-            default: StartSnow(); break;
-        }
-    }
-
-    private void SelectEffect(string effect)
-    {
-        if (snowTransition)
-            return;
-
-        selectedEffect = effect;
-        settings.ActiveWeather = effect;
-
-        if (IsEffectActive)
-        {
-            // Переключение без перезапуска приложения
-            CloseSnowImmediately();
-            CloseRainImmediately();
-            CloseLeavesImmediately();
-            CloseSakuraImmediately();
-            settings.SnowEnabled = true;
-            SaveSettings();
-            StartSelectedEffect();
-        }
-
-        SaveSettings();
-        UpdateInterface();
-    }
-
-    private void EnableSnow_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is System.Windows.Controls.Button button && button.Tag?.ToString() is string tag &&
-            (tag == "Snow" || tag == "Rain"))
-        {
-            SelectEffect(tag);
-            return;
-        }
-
-        ToggleSnow();
-    }
-
-    // Тумблеры отдельных эффектов
-    private void SnowToggle_Checked(object sender, RoutedEventArgs e)
-    {
-        if (updatingToggleStates || snowTransition)
-            return;
-
-        if (snowWindow == null)
-            StartSnow();
-    }
-
-    private void SnowToggle_Unchecked(object sender, RoutedEventArgs e)
-    {
-        if (updatingToggleStates || snowTransition)
-            return;
-
-        if (snowWindow != null)
-            StopSnow();
-    }
-
-    private void RainToggle_Checked(object sender, RoutedEventArgs e)
-    {
-        if (updatingToggleStates || snowTransition)
-            return;
-
-        if (rainWindow == null)
-            StartRain();
-    }
-
-    private void RainToggle_Unchecked(object sender, RoutedEventArgs e)
-    {
-        if (updatingToggleStates || snowTransition)
-            return;
-
-        if (rainWindow != null)
-            StopRain();
-    }
-
+    private void EnableSnow_Click(object sender, RoutedEventArgs e) => ToggleEffects();
     private void SnowStyle_Click(object sender, RoutedEventArgs e)
     {
         if (sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out int style))
         {
+            if (style == selectedSnowStyle) return;
             selectedSnowStyle = Math.Clamp(style, 0, 2);
             settings.SnowStyle = selectedSnowStyle;
             SaveSettings();
@@ -831,6 +490,7 @@ public partial class MainWindow : Window
     {
         if (sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out int style))
         {
+            if (style == selectedRainStyle) return;
             selectedRainStyle = Math.Clamp(style, 0, 2);
             settings.RainStyle = selectedRainStyle;
             SaveSettings();
@@ -844,6 +504,7 @@ public partial class MainWindow : Window
     {
         if (sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out int style))
         {
+            if (style == selectedLeavesStyle) return;
             selectedLeavesStyle = Math.Clamp(style, 0, 2);
             settings.LeavesStyle = selectedLeavesStyle;
             SaveSettings();
@@ -856,6 +517,7 @@ public partial class MainWindow : Window
     {
         if (sender is System.Windows.Controls.Button button && int.TryParse(button.Tag?.ToString(), out int style))
         {
+            if (style == selectedSakuraStyle) return;
             selectedSakuraStyle = Math.Clamp(style, 0, 2);
             settings.SakuraStyle = selectedSakuraStyle;
             SaveSettings();
@@ -880,14 +542,11 @@ public partial class MainWindow : Window
         SetChoiceButtonVisual(SakuraStyle2Button, selectedSakuraStyle == 2);
     }
 
-    private static void SetChoiceButtonVisual(System.Windows.Controls.Button button, bool selected)
+    private void SetChoiceButtonVisual(System.Windows.Controls.Button button, bool selected)
     {
-        button.Background = new System.Windows.Media.SolidColorBrush(
-            selected ? System.Windows.Media.Color.FromRgb(69, 65, 111) : System.Windows.Media.Color.FromRgb(37, 45, 60));
-        button.Foreground = selected ? System.Windows.Media.Brushes.White :
-            new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(160, 174, 197));
-        button.BorderBrush = new System.Windows.Media.SolidColorBrush(
-            selected ? System.Windows.Media.Color.FromRgb(121, 112, 190) : System.Windows.Media.Color.FromRgb(70, 83, 106));
+        button.Background = (System.Windows.Media.Brush)FindResource(selected ? "NavSelectedBrush" : "CardBrush");
+        button.Foreground = (System.Windows.Media.Brush)FindResource(selected ? "TextBrush" : "SecondaryBrush");
+        button.BorderBrush = (System.Windows.Media.Brush)FindResource(selected ? "NavSelectedOutline" : "BorderBrush");
     }
 
     // ИНТЕНСИВНОСТЬ
@@ -896,7 +555,7 @@ public partial class MainWindow : Window
         object sender,
         RoutedPropertyChangedEventArgs<double> e)
     {
-        if (IntensityText == null)
+        if (IntensityText == null || (!loadingSettings && settings.Intensity == (int)e.NewValue))
             return;
 
         IntensityText.Text =
@@ -973,6 +632,7 @@ public partial class MainWindow : Window
         }
         if (dogWindow != null) dogWindow.LowResourceMode = settings.LowResourceMode;
         if (ratWindow != null) ratWindow.LowResourceMode = settings.LowResourceMode;
+
     }
 
     private void PerformanceSetting_Changed(object sender, RoutedEventArgs e)
@@ -980,9 +640,10 @@ public partial class MainWindow : Window
         if (loadingSettings)
             return;
 
+        bool modeChanged = settings.LowResourceMode != (LowResourceCheckBox.IsChecked == true);
         settings.LowResourceMode = LowResourceCheckBox.IsChecked == true;
         settings.PauseInFullscreen = PauseInFullscreenCheckBox.IsChecked == true;
-        ApplyPerformanceSettings();
+        if (modeChanged) ApplyPerformanceSettings();
         RefreshFullscreenPause();
         SaveSettings();
     }
@@ -1067,16 +728,11 @@ public partial class MainWindow : Window
         if (result != MessageBoxResult.Yes)
             return;
 
-        snowTransition = false;
-        CloseSnowImmediately();
-        CloseRainImmediately();
-        CloseLeavesImmediately();
-        CloseSakuraImmediately();
+        CloseWeather();
         CloseCatImmediately();
         dogWindow?.Close(); dogWindow = null;
         ratWindow?.Close(); ratWindow = null;
         pigeonWindow?.Close(); pigeonWindow = null;
-        HideMacDock();
 
         settings = new AppSettings
         {
@@ -1084,9 +740,7 @@ public partial class MainWindow : Window
             WeatherEnabled = false,
             ActiveWeather = "Snow",
             AutoStart = false,
-            MacDockEnabled = false
         };
-        selectedEffect = settings.ActiveWeather;
         selectedSnowStyle = settings.SnowStyle;
         selectedRainStyle = settings.RainStyle;
         selectedLeavesStyle = settings.LeavesStyle;
@@ -1181,7 +835,7 @@ public partial class MainWindow : Window
         trayToggleItem = new Forms.ToolStripMenuItem(
             "Выключить эффект");
 
-        trayToggleItem.Click += (_, _) => ToggleSnow();
+        trayToggleItem.Click += (_, _) => ToggleEffects();
 
         trayAutoStartItem = new Forms.ToolStripMenuItem(
             "Запускать вместе с Windows")
@@ -1324,7 +978,7 @@ public partial class MainWindow : Window
     private void SaveSettings()
     {
         sliderSaveTimer.Stop();
-        SettingsManager.Save(settings);
+        if (!loadingSettings) SettingsManager.Save(settings);
     }
 
     // ВЫХОД
@@ -1335,17 +989,11 @@ public partial class MainWindow : Window
         fullscreenTimer.Stop();
         if (sliderSaveTimer.IsEnabled) SaveSettings();
 
-        StopSnow();
-        StopRain();
-        CloseSnowImmediately();
-        CloseRainImmediately();
-        CloseLeavesImmediately();
-        CloseSakuraImmediately();
+        CloseWeather();
         CloseCatImmediately();
         dogWindow?.Close(); dogWindow = null;
         ratWindow?.Close(); ratWindow = null;
         pigeonWindow?.Close(); pigeonWindow = null;
-        HideMacDock();
 
         if (trayIcon != null)
         {

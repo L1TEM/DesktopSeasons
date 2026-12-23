@@ -35,7 +35,7 @@ public partial class App : System.Windows.Application
 
             string logDetails = logPath is null ? string.Empty : $"\n\nЛог: {logPath}";
             System.Windows.MessageBox.Show(
-                $"Не удалось запустить DesktopSeasons.\n\n{ex.Message}{logDetails}",
+                $"Не удалось запустить Wseasons.\n\n{ex.Message}{logDetails}",
                 "Ошибка запуска",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);

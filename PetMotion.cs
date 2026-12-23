@@ -59,6 +59,55 @@ internal sealed class PetMotion
         };
     }
 
+    private Window? host;
+    private double floorY, frameRemainder, tailPhase;
+    private long renderTimestamp;
+    private bool rendering;
+    internal bool LowResourceMode { get; set; }
+    internal double GroundOffset => legs == null ? 0 : scale.CenterY - legs.Ground;
+
+    internal void Start(Window window, double startX, double floor, bool paused)
+    {
+        host = window;
+        floorY = floor;
+        Place(startX, floor);
+        SetPaused(paused);
+    }
+
+    internal void SetPaused(bool paused)
+    {
+        if (host == null || rendering == !paused) return;
+        rendering = !paused;
+        if (paused)
+        {
+            CompositionTarget.Rendering -= RenderFrame;
+            return;
+        }
+        ResetClock();
+        renderTimestamp = lastFrame;
+        frameRemainder = 0;
+        CompositionTarget.Rendering += RenderFrame;
+    }
+
+    internal void Stop()
+    {
+        SetPaused(true);
+        host = null;
+    }
+
+    private void RenderFrame(object? sender, EventArgs e)
+    {
+        if (host == null || !rendering) return;
+        long now = Stopwatch.GetTimestamp();
+        frameRemainder += Stopwatch.GetElapsedTime(renderTimestamp, now).TotalSeconds;
+        renderTimestamp = now;
+        double interval = 1.0 / (LowResourceMode ? 30 : 60);
+        if (frameRemainder < interval * .9) return;
+        frameRemainder = Math.Clamp(frameRemainder - interval, -.1 * interval, .5 * interval);
+        Tick(host.Width, floorY);
+    }
+
+
     internal void Place(double startX, double floor)
     {
         x = startX;
@@ -73,18 +122,18 @@ internal sealed class PetMotion
     internal void Tick(double availableWidth, double floor)
     {
         long now = Stopwatch.GetTimestamp();
-        double dt = Math.Clamp(Stopwatch.GetElapsedTime(lastFrame, now).TotalSeconds, 0, .1);
+        double dt = Math.Clamp(Stopwatch.GetElapsedTime(lastFrame, now).TotalSeconds, 0, .05);
         lastFrame = now;
         elapsed += dt;
         double progress = Math.Min(1, elapsed / duration);
         double envelope = Math.Sin(Math.PI * progress);
         double facing = right ? 1 : -1;
 
-        var (walk, run, pace, bob) = species switch
+        var (walk, run, baseStride, bob) = species switch
         {
-            PetSpecies.Dog => (55.0, 144.0, .036, 2.1),
-            PetSpecies.Rat => (70.0, 175.0, .042, .85),
-            _ => (36.0, 104.0, .043, 1.15)
+            PetSpecies.Dog => (55.0, 144.0, 20.0, 1.25),
+            PetSpecies.Rat => (70.0, 175.0, 15.0, .7),
+            _ => (36.0, 104.0, 19.0, 1.05)
         };
         double targetVelocity = action switch
         {
@@ -94,36 +143,51 @@ internal sealed class PetMotion
             Action.Sniff when species == PetSpecies.Rat => walk * .18 * facing,
             _ => 0
         };
-        double blend = 1 - Math.Exp(-dt * 14);
-        velocity += (targetVelocity - velocity) * blend;
-
         double maxX = Math.Max(8, availableWidth - width - 8);
-        x += velocity * dt;
-        if ((x <= 8 && velocity < 0) || (x >= maxX && velocity > 0))
-        {
-            right = x <= 8;
-            velocity = 0;
-            if (action == Action.Run) Begin(Action.Walk);
-        }
-        x = Math.Clamp(x, 8, maxX);
-        facing = right ? 1 : -1;
-        stride = (stride + Math.Abs(velocity) * pace * dt * 2 * Math.PI) % (2 * Math.PI);
+        double remaining = right ? maxX - x : x - 8;
+        double brakingDistance = Math.Max(6, Math.Abs(targetVelocity) * .22);
+        if (remaining < brakingDistance)
+            targetVelocity *= Math.Sqrt(Math.Clamp(remaining / brakingDistance, 0, 1));
 
-        double gait = Math.Min(1, Math.Abs(velocity) / walk);
+        double blend = 1 - Math.Exp(-dt * 14);
+        double previousVelocity = velocity;
+        velocity += (targetVelocity - velocity) * blend;
+        if (Math.Abs(velocity) < .02) velocity = 0;
+
+        double oldX = x;
+        x = Math.Clamp(x + (previousVelocity + velocity) * .5 * dt, 8, maxX);
+        if (maxX > 8 && (right ? x >= maxX - .05 : x <= 8.05) && action != Action.Leap)
+        {
+            right = !right;
+            velocity = 0;
+            Begin(Action.Walk);
+        }
+        facing = right ? 1 : -1;
+        double speed = Math.Abs(velocity);
+        double runningBlend = Math.Clamp((speed - walk) / (run - walk), 0, 1);
+        double strideLength = baseStride * (1 + runningBlend * .32);
+        stride = (stride + Math.Abs(x - oldX) / strideLength) % 1;
+        double gait = Math.Min(1, speed / (walk * .55));
         double tuck = action == Action.Leap ? envelope : 0;
-        double lag = species switch { PetSpecies.Cat => .75, PetSpecies.Dog => .38, _ => .55 };
-        legs?.Pose(stride, gait * (1 - tuck), facesRight ? 1 : -1, tuck, lag);
+        double lag = species switch { PetSpecies.Cat => .16, PetSpecies.Dog => .085, _ => .12 };
+        lag *= 1 - runningBlend * .8;
+        double groom = action == Action.Groom ? envelope * (.72 + .28 * Math.Sin(elapsed * 12)) : 0;
+        double tailRate = species switch { PetSpecies.Dog => 5.2, PetSpecies.Cat => 2.2, _ => 3.4 };
+        tailPhase = (tailPhase + dt * (tailRate + speed * .038)) % Math.Tau;
+        legs?.Pose(stride, gait * (1 - tuck), strideLength, tuck, lag, tailPhase, groom);
+
+        double radians = Math.Tau * stride;
 
         double sx = 1, sy = 1, turn = 0, height = 0;
         switch (action)
         {
             case Action.Walk:
             case Action.Run:
-                double running = action == Action.Run ? 1.5 : 1;
-                double weight = Math.Cos(2 * stride + lag) * gait;
+                double running = 1 + .35 * runningBlend;
+                double weight = Math.Cos(2 * radians + Math.Tau * lag) * gait;
                 sy += weight * .012 * bob * running;
                 sx -= weight * .008;
-                turn = Math.Sin(stride) * .45 * facing * gait;
+                turn = Math.Sin(radians) * .28 * facing * gait;
                 break;
             case Action.Leap:
                 height = 4 * progress * (1 - progress) * (species == PetSpecies.Cat ? 27 : 15);
@@ -133,20 +197,20 @@ internal sealed class PetMotion
                 break;
             case Action.Sniff:
                 sy -= (.10 + .023 * Math.Sin(elapsed * (species == PetSpecies.Rat ? 34 : 18))) * envelope;
-                turn = 6 * facing * envelope;
+                turn = 2.3 * facing * envelope;
                 break;
             case Action.Groom:
-                turn = (4 + 2.5 * Math.Sin(elapsed * 20)) * facing * envelope;
+                turn = (2 + 1.6 * Math.Sin(elapsed * 12)) * facing * envelope;
                 sy -= .12 * envelope;
                 break;
             case Action.Stretch:
-                sx += .18 * envelope;
-                sy -= .21 * envelope;
+                sx += .09 * envelope;
+                sy -= .14 * envelope;
                 turn = 3 * facing * envelope;
                 break;
             case Action.Shake:
-                turn = 7 * Math.Sin(elapsed * 40) * envelope;
-                sx += .04 * Math.Cos(elapsed * 40) * envelope;
+                turn = 4 * Math.Sin(elapsed * 24) * envelope;
+                sx += .04 * Math.Cos(elapsed * 24) * envelope;
                 break;
             case Action.Rest:
                 sy -= (.13 - .018 * Math.Sin(elapsed * 4)) * envelope;
@@ -165,7 +229,11 @@ internal sealed class PetMotion
         position.Y = floor - lift;
 
         if (progress >= 1)
-            Begin(NextAction());
+        {
+            var next = NextAction();
+            double room = right ? maxX - x : x - 8;
+            Begin(next == Action.Leap && room < run * .6 ? Action.Walk : next);
+        }
     }
 
     private Action NextAction()

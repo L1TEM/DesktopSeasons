@@ -5,7 +5,6 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 
 namespace DesktopSeasons;
 
@@ -14,28 +13,20 @@ public partial class PixelCatWindow : Window
     private const double CatScale = 1.0 / 1.7;
     private const double CatWidth = 160 * CatScale;
     private const double CatHeight = 130 * CatScale;
-    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(35) };
     private readonly System.Windows.Controls.Image catImage;
     private readonly PetMotion motion = new(PetSpecies.Cat, CatWidth, CatHeight, facesRight: false);
-    private double floorY;
     private bool paused;
-    private bool lowResourceMode;
 
     public bool LowResourceMode
     {
-        get => lowResourceMode;
-        set { lowResourceMode = value; timer.Interval = TimeSpan.FromMilliseconds(value ? 60 : 35); }
+        get => motion.LowResourceMode;
+        set => motion.LowResourceMode = value;
     }
 
     public void SetPaused(bool value)
     {
         paused = value;
-        if (paused) timer.Stop();
-        else if (IsLoaded && !timer.IsEnabled)
-        {
-            motion.ResetClock();
-            timer.Start();
-        }
+        motion.SetPaused(value);
     }
 
     public PixelCatWindow()
@@ -58,13 +49,11 @@ public partial class PixelCatWindow : Window
             Top = SystemParameters.VirtualScreenTop;
             Width = SystemParameters.VirtualScreenWidth;
             Height = SystemParameters.VirtualScreenHeight;
-            floorY = SystemParameters.WorkArea.Bottom - SystemParameters.VirtualScreenTop - CatHeight + 4;
-            motion.Place(Math.Max(10, Width * 0.2), floorY);
+            double floorY = SystemParameters.WorkArea.Bottom - SystemParameters.VirtualScreenTop - CatHeight + motion.GroundOffset;
+            motion.Start(this, Math.Max(10, Width * 0.2), floorY, paused);
             SetClickThrough();
-            timer.Tick += Tick;
-            if (!paused) timer.Start();
         };
-        Closed += (_, _) => timer.Stop();
+        Closed += (_, _) => motion.Stop();
     }
 
     private void SetClickThrough()
@@ -77,5 +66,4 @@ public partial class PixelCatWindow : Window
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
     [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
-    private void Tick(object? sender, EventArgs e) => motion.Tick(Width, floorY);
 }

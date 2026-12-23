@@ -95,11 +95,16 @@ public partial class RainWindow : Window
         }
     }
 
+    private int visibleCount;
+
     private void UpdateParticleVisibility()
     {
         if (!initialized) return;
         EnsureParticleCapacity();
-        for (int i = 0; i < particles.Count; i++) ApplyVisibility(particles[i], i < EffectiveParticleCount);
+        int count = EffectiveParticleCount;
+        for (int i = Math.Min(visibleCount, count); i < Math.Max(visibleCount, count); i++)
+            ApplyVisibility(particles[i], i < count);
+        visibleCount = count;
         if (EffectiveParticleCount == 0 || paused) timer.Stop(); else if (initialized && !timer.IsEnabled) timer.Start();
     }
 

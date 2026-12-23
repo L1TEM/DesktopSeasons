@@ -39,16 +39,22 @@ public partial class PetWindow : Window
     public bool LowResourceMode
     {
         get => lowResourceMode;
-        set { lowResourceMode = value; timer.Interval = TimeSpan.FromMilliseconds(value ? 60 : 35); }
+        set
+        {
+            lowResourceMode = value;
+            if (motion != null) motion.LowResourceMode = value;
+            else timer.Interval = TimeSpan.FromMilliseconds(value ? 60 : 35);
+        }
     }
 
     public void SetPaused(bool value)
     {
         paused = value;
-        if (paused) timer.Stop();
+        if (motion != null) motion.SetPaused(value);
+        else if (paused) timer.Stop();
         else if (IsLoaded && !timer.IsEnabled)
         {
-            motion?.ResetClock();
+
             timer.Start();
         }
     }
@@ -80,17 +86,19 @@ public partial class PetWindow : Window
         {
             Left = SystemParameters.VirtualScreenLeft; Top = SystemParameters.VirtualScreenTop;
             Width = SystemParameters.VirtualScreenWidth; Height = SystemParameters.VirtualScreenHeight;
-            floorY = SystemParameters.WorkArea.Bottom - SystemParameters.VirtualScreenTop - sprite.Height + 4;
+            floorY = SystemParameters.WorkArea.Bottom - SystemParameters.VirtualScreenTop - sprite.Height + (motion?.GroundOffset ?? 4);
             x = Math.Max(10, Width * 0.18);
             SetClickThrough();
             if (motion != null)
-                motion.Place(Width * (kind == PetKind.Dog ? .35 : .48), floorY);
-            else
-                Render();
+            {
+                motion.Start(this, Width * (kind == PetKind.Dog ? .35 : .48), floorY, paused);
+                return;
+            }
+            Render();
             timer.Tick += Tick;
             if (!paused) timer.Start();
         };
-        Closed += (_, _) => timer.Stop();
+        Closed += (_, _) => { motion?.Stop(); timer.Stop(); };
     }
 
     // Голубь оставлен в пиксельном стиле; крылья меняют положение в каждом кадре.
@@ -113,11 +121,6 @@ public partial class PetWindow : Window
     private void Tick(object? sender, EventArgs e)
     {
         if (paused) return;
-        if (motion != null)
-        {
-            motion.Tick(Width, floorY);
-            return;
-        }
         ticks++; frame++;
         switch (state)
         {

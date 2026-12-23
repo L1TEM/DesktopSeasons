@@ -115,14 +115,8 @@ public partial class SnowWindow : Window
         timer.Tick += UpdateSnow;
         UpdateTimerInterval();
 
-        CreateParticles();
-
-        // Важно: сначала завершаем инициализацию, затем обновляем видимость.
         initialized = true;
         UpdateParticleVisibility();
-
-        if (EffectiveParticleCount > 0 && !paused)
-            timer.Start();
     }
 
     private void UpdateTimerInterval()
@@ -176,9 +170,9 @@ public partial class SnowWindow : Window
         return element;
     }
 
-    private void CreateParticles()
+    private void EnsureParticleCapacity()
     {
-        for (int i = 0; i < MaxParticles; i++)
+        while (particles.Count < EffectiveParticleCount)
         {
             var visual = CreateVisual();
             visual.Visibility = Visibility.Collapsed;
@@ -231,19 +225,16 @@ public partial class SnowWindow : Window
         SnowCanvas.Children.Add(visual);
     }
 
+    private int visibleCount;
+
     private void UpdateParticleVisibility()
     {
-        if (particles.Count == 0)
-            return;
-
-        int visibleCount = EffectiveParticleCount;
-
-        for (int i = 0; i < particles.Count; i++)
-        {
-            particles[i].Element.Visibility =
-                i < visibleCount ? Visibility.Visible : Visibility.Collapsed;
-        }
-
+        if (!initialized) return;
+        int count = EffectiveParticleCount;
+        EnsureParticleCapacity();
+        for (int i = Math.Min(visibleCount, count); i < Math.Max(visibleCount, count); i++)
+            particles[i].Element.Visibility = i < count ? Visibility.Visible : Visibility.Collapsed;
+        visibleCount = count;
         if (visibleCount == 0 || paused)
         {
             timer.Stop();

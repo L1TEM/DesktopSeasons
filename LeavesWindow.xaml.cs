@@ -44,17 +44,18 @@ public partial class LeavesWindow : Window
     public void SetPaused(bool value) { paused = value; if (paused || ActiveCount == 0) timer.Stop(); else if (initialized) timer.Start(); }
     private int ActiveCount => lowResourceMode ? Math.Min(intensity, 90) : intensity;
     private int ActiveFps => lowResourceMode ? Math.Min(targetFps, 30) : targetFps;
-    private void LoadedHandler(object sender, RoutedEventArgs e) { MakeClickThrough(); timer.Tick += Tick; UpdateTimer(); CreateParticles(); initialized = true; UpdateVisibility(); if (!paused && ActiveCount > 0) timer.Start(); }
+    private void LoadedHandler(object sender, RoutedEventArgs e) { MakeClickThrough(); timer.Tick += Tick; UpdateTimer(); initialized = true; UpdateVisibility(); }
     private void UpdateTimer() { timer.Interval = TimeSpan.FromMilliseconds(1000.0 / ActiveFps); if (initialized && !paused && ActiveCount > 0 && !timer.IsEnabled) timer.Start(); }
 
-    private void CreateParticles()
+    private void EnsureParticleCapacity()
     {
-        for (int i = 0; i < MaxParticles; i++)
+        int first = particles.Count;
+        for (int i = first; i < ActiveCount; i++)
         {
             var p = new LeafParticle { Color = LeafColors[random.Next(LeafColors.Length)], X = random.NextDouble() * Math.Max(1, Width), Y = random.NextDouble() * Math.Max(1, Height), Fall = random.NextDouble() * 1.4 + .7, Drift = random.NextDouble() * 1.1 + .3, Phase = random.NextDouble() * Math.PI * 2, RotationSpeed = random.NextDouble() * 5 - 2.5, Size = random.NextDouble() * .8 + .65 };
             particles.Add(p);
         }
-        RebuildVisuals();
+        AddVisuals(first);
     }
 
     private FrameworkElement CreateVisual(LeafParticle p)
@@ -91,7 +92,12 @@ public partial class LeavesWindow : Window
     {
         if (LeavesCanvas == null || particles.Count == 0) return;
         LeavesCanvas.Children.Clear();
-        for (int i = 0; i < particles.Count; i++)
+        AddVisuals(0);
+    }
+
+    private void AddVisuals(int first)
+    {
+        for (int i = first; i < particles.Count; i++)
         {
             var p = particles[i];
             p.Rotation = new RotateTransform();
@@ -107,7 +113,19 @@ public partial class LeavesWindow : Window
         }
     }
 
-    private void UpdateVisibility() { if (particles.Count == 0) return; for (int i = 0; i < particles.Count; i++) particles[i].Shape.Visibility = i < ActiveCount ? Visibility.Visible : Visibility.Collapsed; if (ActiveCount == 0 || paused) timer.Stop(); else if (initialized && !timer.IsEnabled) timer.Start(); }
+    private int visibleCount;
+
+    private void UpdateVisibility()
+    {
+        if (!initialized) return;
+        int count = ActiveCount;
+        if (count > particles.Count) EnsureParticleCapacity();
+        for (int i = Math.Min(visibleCount, count); i < Math.Max(visibleCount, count); i++)
+            particles[i].Shape.Visibility = i < count ? Visibility.Visible : Visibility.Collapsed;
+        visibleCount = count;
+        if (paused || count == 0) timer.Stop();
+        else if (!timer.IsEnabled) timer.Start();
+    }
 
     private void Tick(object? sender, EventArgs e)
     {
@@ -126,8 +144,7 @@ public partial class LeavesWindow : Window
             else
             {
                 bool detailed = leavesStyle == 2;
-                double flutter = Math.Sin(p.Phase * 2.1);
-                double roll = Math.Cos(p.Phase * 2.1);
+                var (flutter, roll) = Math.SinCos(p.Phase * 2.1);
                 p.X += (p.Drift + flutter * (detailed ? 1.35 : .75)) * step;
                 p.Y += p.Fall * (1 + roll * .25) * step;
                 p.Rotation.Angle = (p.Rotation.Angle + p.RotationSpeed * .42 * step + roll * .65 * step) % 360;

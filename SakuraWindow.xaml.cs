@@ -44,14 +44,15 @@ public partial class SakuraWindow : Window
     public void SetPaused(bool value) { paused = value; if (paused || ActiveCount == 0) timer.Stop(); else if (initialized) timer.Start(); }
     private int ActiveCount => lowResourceMode ? Math.Min(intensity, 100) : intensity;
     private int ActiveFps => lowResourceMode ? Math.Min(targetFps, 30) : targetFps;
-    private void LoadedHandler(object sender, RoutedEventArgs e) { MakeClickThrough(); timer.Tick += Tick; UpdateTimer(); CreateParticles(); initialized = true; UpdateVisibility(); if (!paused && ActiveCount > 0) timer.Start(); }
+    private void LoadedHandler(object sender, RoutedEventArgs e) { MakeClickThrough(); timer.Tick += Tick; UpdateTimer(); initialized = true; UpdateVisibility(); }
     private void UpdateTimer() { timer.Interval = TimeSpan.FromMilliseconds(1000.0 / ActiveFps); if (initialized && !paused && ActiveCount > 0 && !timer.IsEnabled) timer.Start(); }
 
-    private void CreateParticles()
+    private void EnsureParticleCapacity()
     {
-        for (int i = 0; i < MaxParticles; i++)
+        int first = particles.Count;
+        for (int i = first; i < ActiveCount; i++)
             particles.Add(new PetalParticle { Color = PetalColors[random.Next(PetalColors.Length)], X = random.NextDouble() * Math.Max(1, Width), Y = random.NextDouble() * Math.Max(1, Height), Fall = random.NextDouble() * 1.1 + .5, Drift = random.NextDouble() * 1.3 + .3, Phase = random.NextDouble() * Math.PI * 2, Spin = random.NextDouble() * 6 - 3 });
-        RebuildVisuals();
+        AddVisuals(first);
     }
 
     private FrameworkElement CreateVisual(PetalParticle p)
@@ -88,7 +89,12 @@ public partial class SakuraWindow : Window
     {
         if (SakuraCanvas == null || particles.Count == 0) return;
         SakuraCanvas.Children.Clear();
-        for (int i = 0; i < particles.Count; i++)
+        AddVisuals(0);
+    }
+
+    private void AddVisuals(int first)
+    {
+        for (int i = first; i < particles.Count; i++)
         {
             var p = particles[i];
             p.Rotation = new RotateTransform(); p.Shape = CreateVisual(p);
@@ -103,7 +109,19 @@ public partial class SakuraWindow : Window
         }
     }
 
-    private void UpdateVisibility() { if (particles.Count == 0) return; for (int i = 0; i < particles.Count; i++) particles[i].Shape.Visibility = i < ActiveCount ? Visibility.Visible : Visibility.Collapsed; if (ActiveCount == 0 || paused) timer.Stop(); else if (initialized && !timer.IsEnabled) timer.Start(); }
+    private int visibleCount;
+
+    private void UpdateVisibility()
+    {
+        if (!initialized) return;
+        int count = ActiveCount;
+        if (count > particles.Count) EnsureParticleCapacity();
+        for (int i = Math.Min(visibleCount, count); i < Math.Max(visibleCount, count); i++)
+            particles[i].Shape.Visibility = i < count ? Visibility.Visible : Visibility.Collapsed;
+        visibleCount = count;
+        if (paused || count == 0) timer.Stop();
+        else if (!timer.IsEnabled) timer.Start();
+    }
 
     private void Tick(object? sender, EventArgs e)
     {
@@ -122,8 +140,7 @@ public partial class SakuraWindow : Window
             else
             {
                 bool detailed = sakuraStyle == 2;
-                double flutter = Math.Sin(p.Phase * 2.1);
-                double roll = Math.Cos(p.Phase * 2.1);
+                var (flutter, roll) = Math.SinCos(p.Phase * 2.1);
                 p.X += (p.Drift + flutter * (detailed ? 1.05 : .75)) * step;
                 p.Y += p.Fall * (1 + roll * .18) * step;
                 p.Rotation.Angle = (p.Rotation.Angle + p.Spin * .42 * step + roll * .65 * step) % 360;
