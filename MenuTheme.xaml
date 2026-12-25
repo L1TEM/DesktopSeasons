@@ -318,7 +318,7 @@
                             </VisualStateManager.VisualStateGroups>
                             <Border x:Name="Track" Background="#262631" BorderThickness="1" BorderBrush="{StaticResource BorderBrush}" CornerRadius="14"/>
                             <Border x:Name="OnTrack" Background="{StaticResource SwitchBrush}" Opacity="0" CornerRadius="14"/>
-                            <Ellipse x:Name="Knob" Width="20" Height="20" Fill="White"
+                            <Ellipse UseLayoutRounding="False" x:Name="Knob" Width="20" Height="20" Fill="White"
                                      HorizontalAlignment="Left" Margin="4,0" VerticalAlignment="Center">
                                 <Ellipse.RenderTransform><TranslateTransform x:Name="KnobOffset"/></Ellipse.RenderTransform>
                             </Ellipse>
@@ -368,9 +368,9 @@
                             <Border x:Name="NavBorder" Background="{TemplateBinding Background}" CornerRadius="11"
                                     BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}"/>
                             <Border CornerRadius="11" Style="{StaticResource ButtonLight}"/>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,3,0">
                                 <TextBlock Text="{TemplateBinding CommandParameter}" FontFamily="Segoe MDL2 Assets"
-                                           FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                           FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <ContentPresenter VerticalAlignment="Center"/>
                             </StackPanel>
                         </Grid>
@@ -481,7 +481,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
-                        <Grid Height="30" SnapsToDevicePixels="True">
+                        <Grid Height="30">
                             <Track x:Name="PART_Track" IsDirectionReversed="False" VerticalAlignment="Center">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="Slider.DecreaseLarge" IsTabStop="False">
@@ -505,7 +505,7 @@
                                     <Thumb x:Name="SliderThumb" Width="20" Height="20">
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Ellipse x:Name="ThumbEllipse" Fill="#F8F9FC" Stroke="{StaticResource NavSelectedOutline}" StrokeThickness="2">
+                                                <Ellipse UseLayoutRounding="False" x:Name="ThumbEllipse" Fill="#F8F9FC" Stroke="{StaticResource NavSelectedOutline}" StrokeThickness="2">
                                                     <Ellipse.Effect>
                                                         <DropShadowEffect Color="#000000" BlurRadius="5" ShadowDepth="1" Opacity="0.25"/>
                                                     </Ellipse.Effect>

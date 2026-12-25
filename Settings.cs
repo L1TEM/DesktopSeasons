@@ -9,6 +9,10 @@ public class AppSettings
     public int Intensity { get; set; } = 80;
     public double Speed { get; set; } = 1.0;
     public bool SnowEnabled { get; set; } = true; // legacy compatibility
+    public int? MenuLeft { get; set; }
+    public int? MenuTop { get; set; }
+    public int MenuKey { get; set; }
+    public int MenuModifiers { get; set; }
     public bool AutoStart { get; set; }
     public int TargetFps { get; set; } = 60;
     public bool LowResourceMode { get; set; }

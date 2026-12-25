@@ -11,17 +11,16 @@
         Background="Transparent"
         ResizeMode="CanResize"
         UseLayoutRounding="True"
-        FontFamily="Segoe UI Variable Text, Segoe UI" SnapsToDevicePixels="True">
+        FontFamily="pack://application:,,,/Wseasons;component/Assets/Fonts/#Inter" SnapsToDevicePixels="False" TextOptions.TextRenderingMode="Grayscale"
+        RenderOptions.BitmapScalingMode="HighQuality">
 
     <Window.Resources>
         <ResourceDictionary Source="/Wseasons;component/MenuTheme.xaml"/>
     </Window.Resources>
 
     <!-- Внешнее окно -->
-    <Border Background="{StaticResource BackgroundBrush}"
-            BorderBrush="{StaticResource FrameBrush}"
-            BorderThickness="1"
-            CornerRadius="25">
+    <Border Background="{StaticResource FrameBrush}" Padding="1" CornerRadius="25" Margin="1">
+    <Border Background="{StaticResource BackgroundBrush}" CornerRadius="24">
 
         <Grid ClipToBounds="True">
 
@@ -60,6 +59,18 @@
                         </Border>
 
                     </StackPanel>
+
+                    <Border x:Name="Notice" Opacity="0" Margin="158,0,6,3" HorizontalAlignment="Right"
+                            VerticalAlignment="Center" IsHitTestVisible="False" CornerRadius="12"
+                            Background="{StaticResource NavSelectedBrush}" Padding="11,5">
+                        <Border.RenderTransform><TranslateTransform x:Name="NoticeOffset"/></Border.RenderTransform>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M0,4 L3,7 10,0" Stroke="#9EF7CC" StrokeThickness="1.6"
+                                  StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                            <TextBlock x:Name="NoticeText" Foreground="{StaticResource TextBrush}"
+                                       FontSize="11" FontWeight="Medium" AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+                    </Border>
 
                     <Canvas Opacity="0.62" x:Name="GarlandCanvas"
                             Grid.ColumnSpan="3"
@@ -184,6 +195,18 @@
                             <Border Height="1"
                                     Background="{StaticResource DividerBrush}"
                                     Margin="0,0,0,8"/>
+
+                            <Grid Margin="0,0,0,7" TextElement.FontSize="10" TextElement.FontWeight="Medium"
+                                  ToolTip="Wseasons · загрузка процессора и оперативная память приложения">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="CPU" Foreground="#C3B9FF" Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="CpuValue" Text="—" Foreground="{StaticResource TextBrush}"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Text="RAM" Foreground="#A5EAD8" Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="RamValue" Text="—" Foreground="{StaticResource TextBrush}"/>
+                                </StackPanel>
+                            </Grid>
 
                             <TextBlock Text="{x:Static local:MainWindow.VersionCaption}"
                                        Foreground="#ABAAB7"
@@ -610,71 +633,77 @@
 
                         </TabItem>
 
-                        <!-- 3: Инфо (в разработке) -->
+                        <!-- 3: Инфо -->
                         <TabItem>
+                            <StackPanel Margin="12" TextElement.Foreground="{StaticResource TextBrush}">
+                                <TextBlock Text="Инфо" FontSize="21" FontWeight="SemiBold" Margin="0,0,0,12"/>
 
-                            <Grid Margin="12">
+                                <Border Style="{StaticResource CardStyle}" Padding="15,14">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                    Background="{StaticResource NavSelectedBrush}"
+                                                    BorderBrush="{StaticResource NavSelectedOutline}"
+                                                    BorderThickness="1" CornerRadius="11" Padding="10,5">
+                                                <TextBlock Text="{x:Static local:MainWindow.ReleaseLabel}"
+                                                           FontSize="11" FontWeight="SemiBold"/>
+                                            </Border>
+                                            <Grid Width="42" Height="42" Margin="0,0,11,0">
+                                                <Ellipse Margin="-10" IsHitTestVisible="False">
+                                                    <Ellipse.Fill>
+                                                        <RadialGradientBrush>
+                                                            <GradientStop Color="#70596FFF" Offset="0"/>
+                                                            <GradientStop Color="#00596FFF" Offset="1"/>
+                                                        </RadialGradientBrush>
+                                                    </Ellipse.Fill>
+                                                </Ellipse>
+                                                <Image Source="/Wseasons;component/Assets/AppIcon.png"/>
+                                            </Grid>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Wseasons" FontSize="17" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Разработчик · L1TEM" Margin="0,3,0,0" FontSize="11"
+                                                           Foreground="{StaticResource SecondaryBrush}"/>
+                                            </StackPanel>
+                                        </DockPanel>
 
-                                <StackPanel>
-
-                                    <TextBlock Text="Инфо"
-                                               Foreground="{StaticResource TextBrush}"
-                                               FontSize="21"
-                                               FontWeight="SemiBold"/>
-
-                                    <TextBlock Text="Информация о Wseasons"
-                                               Foreground="{StaticResource SecondaryBrush}"
-                                               Margin="0,3,0,10"/>
-
-                                    <Border Style="{StaticResource CardStyle}"
-                                            Padding="16">
-
-                                        <StackPanel>
-
-                                            <TextBlock Text="Wseasons"
-                                                       Foreground="{StaticResource TextBrush}"
-                                                       FontSize="18"
-                                                       FontWeight="SemiBold"/>
-
-                                            <TextBlock Text="{x:Static local:MainWindow.VersionCaption}"
-                                                       Foreground="{StaticResource SecondaryBrush}"
-                                                       Margin="0,8,0,0"/>
-
-                                            <TextBlock Text="Windows Desktop"
-                                                       Foreground="{StaticResource SecondaryBrush}"
-                                                       Margin="0,5,0,0"/>
-
-                                            <TextBlock Margin="0,12,0,0">
+                                        <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" LineHeight="18"
+                                                   Text="Настройте рабочий стол под своё настроение. Выберите погоду и поселите рядом виртуального питомца."/>
+                                        <Border Height="1" Background="{StaticResource DividerBrush}" Margin="0,12"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel TextElement.Foreground="{StaticResource SecondaryBrush}">
+                                                <TextBlock Text="Платформа"/>
+                                                <TextBlock Text="Технологии" Margin="0,8,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" TextBlock.TextAlignment="Right">
+                                                <TextBlock Text="Windows 10 / 11 · x64"/>
+                                                <TextBlock Text="C# · .NET 8 · WPF" Margin="0,8,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <DockPanel Margin="0,13,0,0" TextElement.FontSize="11">
+                                            <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource SecondaryBrush}"
+                                                       Text="Telegram · @L1TEM"/>
+                                            <TextBlock>
                                                 <Hyperlink NavigateUri="https://github.com/L1TEM/DesktopSeasons"
                                                            RequestNavigate="ProjectLink_RequestNavigate"
                                                            Foreground="{StaticResource AccentBrush}"
-                                                           TextDecorations="Underline">
-                                                    GitHub — проект
-                                                </Hyperlink>
+                                                           TextDecorations="{x:Null}">GitHub — проект</Hyperlink>
                                             </TextBlock>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
 
-                                            <TextBlock Text="Telegram: @L1TEM"
-                                                       Foreground="{StaticResource SecondaryBrush}"
-                                                       Margin="0,4,0,0"/>
-
-                                            <Border Height="1"
-                                                    Background="{StaticResource DividerBrush}"
-                                                    Margin="0,20,0,18"/>
-
-                                            <TextBlock Text="Раздел находится в разработке."
-                                                       Foreground="{StaticResource SecondaryBrush}"
-                                                       FontSize="12"
-                                                       TextWrapping="Wrap"/>
-
-                                        </StackPanel>
-
-                                    </Border>
-
+                                <StackPanel Margin="0,13,0,0" TextElement.FontSize="11"
+                                            TextElement.Foreground="{StaticResource SecondaryBrush}">
+                                    <TextBlock HorizontalAlignment="Center" Text="Создано с любовью к деталям и уюту."/>
+                                    <TextBlock HorizontalAlignment="Center" Margin="0,4,0,0" Text="© 2026 L1TEM · Wseasons"/>
                                 </StackPanel>
-
-                            </Grid>
-
+                            </StackPanel>
                         </TabItem>
+
 
                         <!-- 4: Настройки -->
                         <TabItem>
@@ -713,29 +742,50 @@
 
                                     </Border>
 
-                                    <UniformGrid Columns="2" Margin="0,10,0,0">
+                                    <Border Style="{StaticResource CardStyle}" Margin="0,8,0,0">
+                                        <DockPanel>
+                                            <Button x:Name="ClearShortcut" DockPanel.Dock="Right" Width="30" Height="30"
+                                                    Margin="5,0,0,0" Content="×" FontSize="16" Padding="0" Visibility="Collapsed"
+                                                    Style="{StaticResource StyleChoiceButton}" Click="ClearShortcut_Click"
+                                                    AutomationProperties.Name="Удалить сочетание" ToolTip="Удалить сочетание"/>
+                                            <Button x:Name="ShortcutButton" DockPanel.Dock="Right" MinWidth="100" Height="32"
+                                                    Padding="10,4" Style="{StaticResource StyleChoiceButton}" FontSize="12"
+                                                    Background="{StaticResource NavSelectedBrush}" BorderBrush="{StaticResource NavSelectedOutline}"
+                                                    Content="Назначить" Click="RecordShortcut_Click"
+                                                    ToolTip="Ctrl или Alt + буква, цифра, пробел или F1–F11. Можно добавить Shift."
+                                                    PreviewKeyDown="ShortcutButton_PreviewKeyDown"
+                                                    LostKeyboardFocus="ShortcutButton_LostKeyboardFocus"/>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,6,0">
+                                                <TextBlock Text="Горячие клавиши" Foreground="{StaticResource TextBrush}" FontSize="13" FontWeight="SemiBold"/>
+                                                <TextBlock x:Name="ShortcutHelp" Foreground="{StaticResource SecondaryBrush}"
+                                                           Margin="0,3,0,0" FontSize="11" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+
+                                    <UniformGrid Columns="2" Margin="0,8,0,0">
                                         <Button Style="{StaticResource EffectCardButton}" Tag="1" Click="Navigate_Click" Margin="0,0,4,0">
-                                            <StackPanel>
-                                                <TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" Foreground="#C3B9FF" FontSize="19"/>
-                                                <TextBlock Text="Оформление" Margin="0,10,0,0"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" Foreground="#C3B9FF" FontSize="17" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Оформление" VerticalAlignment="Center" Margin="9,0,0,0"/>
                                             </StackPanel>
                                         </Button>
                                         <Button Style="{StaticResource EffectCardButton}" Tag="2" Click="Navigate_Click" Margin="4,0,0,0">
-                                            <StackPanel>
-                                                <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" Foreground="#A5EAD8" FontSize="19"/>
-                                                <TextBlock Text="Производительность" FontSize="12" Margin="0,10,0,0"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" Foreground="#A5EAD8" FontSize="17" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Производительность" FontSize="12" VerticalAlignment="Center" Margin="9,0,0,0"/>
                                             </StackPanel>
                                         </Button>
                                         <Button Style="{StaticResource EffectCardButton}" Tag="5" Click="Navigate_Click" Margin="0,8,4,0">
-                                            <StackPanel>
-                                                <TextBlock Text="&#xE9CA;" FontFamily="Segoe MDL2 Assets" Foreground="#C3B9FF" FontSize="19"/>
-                                                <TextBlock Text="Атмосфера" Margin="0,10,0,0"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE9CA;" FontFamily="Segoe MDL2 Assets" Foreground="#C3B9FF" FontSize="17" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Атмосфера" VerticalAlignment="Center" Margin="9,0,0,0"/>
                                             </StackPanel>
                                         </Button>
                                         <Button Style="{StaticResource EffectCardButton}" Tag="6" Click="Navigate_Click" Margin="4,8,0,0">
-                                            <StackPanel>
-                                                <Path HorizontalAlignment="Left" Fill="#A5EAD8" Data="M3,15 C3,12 7,8 10,8 C13,8 17,12 17,15 C17,20 12,17 10,17 C8,17 3,20 3,15 Z M1,8 a2,2.7 0 1 0 4,0 a2,2.7 0 1 0 -4,0 M5,4 a2,2.8 0 1 0 4,0 a2,2.8 0 1 0 -4,0 M11,4 a2,2.8 0 1 0 4,0 a2,2.8 0 1 0 -4,0 M15,8 a2,2.7 0 1 0 4,0 a2,2.7 0 1 0 -4,0"/>
-                                                <TextBlock Text="Питомцы" FontSize="12" Margin="0,10,0,0"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path VerticalAlignment="Center" HorizontalAlignment="Left" Fill="#A5EAD8" Data="M3,15 C3,12 7,8 10,8 C13,8 17,12 17,15 C17,20 12,17 10,17 C8,17 3,20 3,15 Z M1,8 a2,2.7 0 1 0 4,0 a2,2.7 0 1 0 -4,0 M5,4 a2,2.8 0 1 0 4,0 a2,2.8 0 1 0 -4,0 M11,4 a2,2.8 0 1 0 4,0 a2,2.8 0 1 0 -4,0 M15,8 a2,2.7 0 1 0 4,0 a2,2.7 0 1 0 -4,0"/>
+                                                <TextBlock Text="Питомцы" FontSize="12" VerticalAlignment="Center" Margin="9,0,0,0"/>
                                             </StackPanel>
                                         </Button>
                                     </UniformGrid>
@@ -935,4 +985,5 @@
 
     </Border>
 
+    </Border>
 </Window>

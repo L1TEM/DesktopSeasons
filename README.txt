@@ -15,3 +15,10 @@ Settings: %AppData%\DesktopSeasons\settings.json
 Weather styles and enabled pets are restored on startup. The main switch
 can restore the previous combination during the current session.
 Pet drawings are built in code and require no separate sprite files.
+
+Run the weather regression checks on Windows:
+  dotnet run --project tests/WeatherChecks.csproj -c Release
+
+The menu uses the bundled Inter typeface (Assets/Fonts/Inter-LICENSE.txt).
+Assign a global menu shortcut under Settings. CPU and RAM show usage for
+Wseasons itself. Monitoring stops while the menu is hidden or minimized.

@@ -1,8 +1,6 @@
 using System;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -19,7 +17,6 @@ public partial class PetWindow : Window
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(35) };
     private readonly Random random = new();
     private const int BirdWidth = 90, BirdHeight = 80;
-    private Canvas? pigeonVisual;
     private readonly PetMotion? motion;
     private readonly TranslateTransform move = new();
     private readonly RotateTransform rotate = new();
@@ -31,7 +28,6 @@ public partial class PetWindow : Window
     private enum AnimationState { Walk, Pause, Hop, Shake, Sit, Groom, Lie }
     private AnimationState state = AnimationState.Walk;
     private const int Pixel = 5;
-    private const int GWL_EXSTYLE = -20, WS_EX_TRANSPARENT = 0x20, WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80;
 
     public bool LowResourceMode
     {
@@ -56,17 +52,18 @@ public partial class PetWindow : Window
     {
 
         InitializeComponent();
+        OverlayWindow.Configure(this, pet: true);
         if (petKind == PetKind.Pigeon)
         {
-            transforms.Children.Add(move);
+            rotate.CenterX = flip.CenterX = BirdWidth / 2.0;
+            rotate.CenterY = flip.CenterY = BirdHeight / 2.0;
             transforms.Children.Add(rotate);
             transforms.Children.Add(flip);
-            pigeonVisual = DrawPigeon();
-            PetCanvas.Children.Add(pigeonVisual);
+            transforms.Children.Add(move);
+            PetCanvas.Children.Add(DrawPigeon());
         }
         else
         {
-            ShowActivated = false;
             motion = petKind == PetKind.Dog
                 ? new PetMotion(PetSpecies.Dog, 79, 74)
                 : new PetMotion(PetSpecies.Rat, 150, 62);
@@ -74,11 +71,8 @@ public partial class PetWindow : Window
         }
         Loaded += (_, _) =>
         {
-            Left = SystemParameters.VirtualScreenLeft; Top = SystemParameters.VirtualScreenTop;
-            Width = SystemParameters.VirtualScreenWidth; Height = SystemParameters.VirtualScreenHeight;
-            floorY = SystemParameters.WorkArea.Bottom - SystemParameters.VirtualScreenTop - (motion?.Visual.Height ?? BirdHeight - 4);
+            floorY = SystemParameters.WorkArea.Bottom - Top - (motion?.Visual.Height ?? BirdHeight - 4);
             x = Math.Max(10, Width * 0.18);
-            SetClickThrough();
             if (motion != null)
             {
                 motion.Start(this, Width * (petKind == PetKind.Dog ? .35 : .48), floorY, paused);
@@ -116,7 +110,6 @@ public partial class PetWindow : Window
         {
             case AnimationState.Walk:
                 x += right ? 1.65 : -1.65;
-                move.Y = Math.Sin(ticks / 3.2) * 2.5;
                 if (x >= Width - BirdWidth - 8) { x = Width - BirdWidth - 8; right = false; }
                 if (x <= 8) { x = 8; right = true; }
                 break;
@@ -127,11 +120,8 @@ public partial class PetWindow : Window
                 if (ticks >= duration) { jumpHeight = 0; NextState(); }
                 break;
             case AnimationState.Shake: rotate.Angle = Math.Sin(ticks * 2.2) * 5; break;
-            case AnimationState.Groom: move.Y = Math.Sin(ticks / 2.7) * 1.5; break;
-            default: move.Y = 0; break;
+
         }
-        if (pigeonVisual != null)
-            pigeonVisual.RenderTransform = transforms;
         if (state != AnimationState.Hop && ticks >= duration) NextState();
         Render();
     }
@@ -151,17 +141,13 @@ public partial class PetWindow : Window
 
     private void Render()
     {
-        var target = pigeonVisual;
-        if (target != null) { Canvas.SetLeft(target, x); Canvas.SetTop(target, floorY - jumpHeight); target.RenderTransform = transforms; }
+        move.X = x;
         flip.ScaleX = right ? 1 : -1;
-        move.Y = state == AnimationState.Walk ? Math.Sin(ticks / 3.2) * 2.5 : state == AnimationState.Groom ? Math.Sin(ticks / 2.7) * 1.5 : 0;
+        move.Y = floorY - jumpHeight + (state switch
+        {
+            AnimationState.Walk => Math.Sin(ticks / 3.2) * 2.5,
+            AnimationState.Groom => Math.Sin(ticks / 2.7) * 1.5,
+            _ => 0
+        });
     }
-
-    private void SetClickThrough()
-    {
-        IntPtr hwnd = new WindowInteropHelper(this).Handle;
-        SetWindowLong(hwnd, GWL_EXSTYLE, GetWindowLong(hwnd, GWL_EXSTYLE) | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW);
-    }
-    [DllImport("user32.dll", EntryPoint="GetWindowLong", SetLastError=true)] private static extern int GetWindowLong(IntPtr h, int n);
-    [DllImport("user32.dll", EntryPoint="SetWindowLong", SetLastError=true)] private static extern int SetWindowLong(IntPtr h, int n, int v);
 }
