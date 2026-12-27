@@ -4,5 +4,5 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ShowInTaskbar="False" Topmost="True" ResizeMode="NoResize"
         ShowActivated="False" Focusable="False">
-    <Canvas x:Name="CatCanvas" IsHitTestVisible="False" />
+    <Canvas x:Name="CatCanvas" />
 </Window>

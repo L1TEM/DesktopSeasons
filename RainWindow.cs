@@ -1,3 +1,4 @@
+using System.Windows.Media.Imaging;
 using System.Windows.Media;
 using Color = System.Windows.Media.Color;
 
@@ -7,10 +8,18 @@ public sealed class RainWindow : WeatherWindow
 {
     private const double SplashDuration = 5.5;
     private static readonly SolidColorBrush DotBrush = new(Color.FromRgb(190, 215, 245));
-    private static readonly Lazy<DrawingImage> Normal = new(() => WeatherArtwork.Raindrop(false));
-    private static readonly Lazy<DrawingImage> Detailed = new(() => WeatherArtwork.Raindrop(true));
+    private static readonly Lazy<ImageSource> Normal = new(() => WeatherArtwork.Raindrop(false));
+    private static readonly Lazy<ImageSource> Detailed = new(() => WeatherArtwork.Raindrop(true));
 
     static RainWindow() => DotBrush.Freeze();
+
+    internal override WeatherKind Kind => WeatherKind.Rain;
+    internal override BitmapSource[] Sprites(int style) => style switch
+    {
+        0 => [WeatherRenderer.Dot(DotBrush)],
+        1 => [(BitmapSource)Normal.Value],
+        _ => [(BitmapSource)Detailed.Value, (BitmapSource)WeatherArtwork.RaindropSplash]
+    };
 
     public int RainStyle { get => WeatherStyle; set => WeatherStyle = value; }
 

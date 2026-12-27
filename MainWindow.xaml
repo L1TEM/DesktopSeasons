@@ -22,7 +22,8 @@
     <Border Background="{StaticResource FrameBrush}" Padding="1" CornerRadius="25" Margin="1">
     <Border Background="{StaticResource BackgroundBrush}" CornerRadius="24">
 
-        <Grid ClipToBounds="True">
+        <Grid>
+        <Grid x:Name="MenuContent" ClipToBounds="True">
 
             <Grid.RowDefinitions>
                 <RowDefinition Height="44"/>
@@ -60,28 +61,6 @@
 
                     </StackPanel>
 
-                    <Border x:Name="Notice" Opacity="0" Margin="158,0,6,3" HorizontalAlignment="Right"
-                            VerticalAlignment="Center" IsHitTestVisible="False" CornerRadius="12"
-                            Background="{StaticResource NavSelectedBrush}" Padding="11,5">
-                        <Border.RenderTransform><TranslateTransform x:Name="NoticeOffset"/></Border.RenderTransform>
-                        <StackPanel Orientation="Horizontal">
-                            <Path Data="M0,4 L3,7 10,0" Stroke="#9EF7CC" StrokeThickness="1.6"
-                                  StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                            <TextBlock x:Name="NoticeText" Foreground="{StaticResource TextBrush}"
-                                       FontSize="11" FontWeight="Medium" AutomationProperties.LiveSetting="Polite"/>
-                        </StackPanel>
-                    </Border>
-
-                    <Canvas Opacity="0.62" x:Name="GarlandCanvas"
-                            Grid.ColumnSpan="3"
-                            Margin="0,0,0,-12"
-                            Height="22"
-                            VerticalAlignment="Bottom"
-                            Panel.ZIndex="1"
-                            IsHitTestVisible="False"
-                            Loaded="GarlandCanvas_Loaded"
-                            SizeChanged="GarlandCanvas_SizeChanged"/>
-
                     <Button Grid.Column="1"
                             Content="—"
                             Style="{StaticResource TitleButton}"
@@ -96,12 +75,69 @@
 
             </Border>
 
+            <Button x:Name="Lamik" Grid.Row="0" Width="46" Height="44" Panel.ZIndex="3"
+                    HorizontalAlignment="Center" Click="Lamik_Click" AutomationProperties.Name="Поговорить с Ламиком"
+                    Style="{StaticResource PressFeedback}" Background="Transparent">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent"><ContentPresenter/></Grid>
+                    </ControlTemplate>
+                </Button.Template>
+                <Viewbox Width="40" Height="40" VerticalAlignment="Center">
+                    <Canvas Width="106" Height="106" SnapsToDevicePixels="False" UseLayoutRounding="False">
+                        <Path Data="M21,22 C25,0 45,-5 60,7 Q63,10 68,9 C86,5 101,20 97,39 Q96,42 99,45
+                                    C112,60 103,79 88,82 Q84,83 83,87 C78,105 59,111 44,98 Q41,95 36,96
+                                    C18,100 5,86 9,68 Q10,64 6,60 C-5,47 1,29 17,24Z">
+                            <Path.Fill>
+                                <RadialGradientBrush Center=".38,.34" GradientOrigin=".16,.15" RadiusX=".68" RadiusY=".71">
+                                    <GradientStop Color="White"/>
+                                    <GradientStop Color="#E9EDFC" Offset=".54"/>
+                                    <GradientStop Color="#D8DEEF" Offset=".85"/>
+                                    <GradientStop Color="#AEB9D8" Offset="1"/>
+                                </RadialGradientBrush>
+                            </Path.Fill>
+                        </Path>
+                        <Canvas>
+                            <Canvas.RenderTransform><TranslateTransform x:Name="LamikGaze"/></Canvas.RenderTransform>
+                            <Ellipse Canvas.Left="35" Canvas.Top="33" Width="10" Height="16" Fill="#17171C"/>
+                            <Ellipse Canvas.Left="56" Canvas.Top="33" Width="10" Height="16" Fill="#17171C"/>
+                            <Ellipse Canvas.Left="37" Canvas.Top="35" Width="3" Height="4" Fill="#82FFFFFF"/>
+                            <Ellipse Canvas.Left="58" Canvas.Top="35" Width="3" Height="4" Fill="#82FFFFFF"/>
+                        </Canvas>
+                    </Canvas>
+                </Viewbox>
+            </Button>
+            <Popup x:Name="LamikThought" PlacementTarget="{Binding ElementName=Lamik}" Placement="Top"
+                   HorizontalOffset="-114" AllowsTransparency="True" PopupAnimation="None"
+                   IsHitTestVisible="False" Focusable="False" Opened="LamikThought_Opened">
+                <StackPanel Width="274" Background="Transparent" x:Name="ThoughtPanel" RenderTransformOrigin=".5,1">
+                    <StackPanel.RenderTransform>
+                        <ScaleTransform x:Name="ThoughtScale"/>
+                    </StackPanel.RenderTransform>
+                    <Border Background="{StaticResource NavSelectedBrush}" BorderBrush="{StaticResource NavSelectedOutline}"
+                            BorderThickness="1" CornerRadius="19" Padding="14,11">
+                        <TextBlock x:Name="ThoughtText" TextWrapping="Wrap" TextAlignment="Center" LineHeight="19"
+                                   FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"
+                                   AutomationProperties.LiveSetting="Polite"/>
+                    </Border>
+                    <StackPanel x:Name="ThoughtDots" Margin="0,2">
+                        <Ellipse Width="8" Height="8" Fill="#C1B5FF" Margin="-9,0,0,2"/>
+                        <Ellipse Width="4" Height="4" Fill="#9FEBD9" Margin="4,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Popup>
+
+            <Canvas x:Name="GarlandCanvas" Grid.RowSpan="2" Panel.ZIndex="2"
+                    Margin="0,34,0,0" Height="32" VerticalAlignment="Top"
+                    Opacity="0.82" IsHitTestVisible="False"
+                    Loaded="GarlandCanvas_Loaded" SizeChanged="GarlandCanvas_SizeChanged"/>
+
             <!-- Основная область -->
-            <Grid Grid.Row="1"
+            <Grid x:Name="MenuPages" Grid.Row="1"
                   Margin="7,10,7,5">
 
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="182"/>
+                    <ColumnDefinition Width="186"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
@@ -157,8 +193,8 @@
 
                         <!-- Нижняя информация -->
                         <Viewbox Grid.Row="2" Margin="4,6" MaxHeight="110" VerticalAlignment="Bottom"
-                                 IsHitTestVisible="False" Stretch="Uniform">
-                            <Canvas Width="160" Height="98" ClipToBounds="True">
+                                 x:Name="WinterScene" Cursor="Hand" MouseLeftButtonUp="WinterScene_Click" Stretch="Uniform">
+                            <Canvas Width="160" Height="98" Background="Transparent" ClipToBounds="True">
                                 <Ellipse Width="104" Height="90" Canvas.Left="53" Canvas.Top="0">
                                     <Ellipse.Fill>
                                         <RadialGradientBrush>
@@ -169,6 +205,7 @@
                                 </Ellipse>
                                 <Path Fill="#C1F5E9" Data="M111,14 A15,15 0 1 0 124,36 A17,17 0 0 1 111,14Z"/>
                                 <Path Fill="#DCD8FF" Data="M42,20 l1,4 4,1 -4,1 -1,4 -1,-4 -4,-1 4,-1Z M78,8 h2 v2 h-2Z M137,19 h2 v2 h-2Z M20,45 h2 v2 h-2Z M71,37 h2 v2 h-2Z M90,23 h1 v1 h-1Z"/>
+                                <local:ShootingStars x:Name="MountainStars" Width="160" Height="64" IsHitTestVisible="False"/>
                                 <Path Data="M0,72 L22,59 34,62 59,42 85,61 100,53 117,64 146,43 160,50 V98 H0Z">
                                     <Path.Fill>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
@@ -177,7 +214,9 @@
                                         </LinearGradientBrush>
                                     </Path.Fill>
                                 </Path>
-                                <Path Fill="#A9A2DF" Data="M44,54 L59,42 73,52 61,48 57,51 55,49Z"/>
+                                <Path Fill="#49313664" Data="M59,42 L85,61 76,70 60,49 69,58Z M146,43 L160,50 160,66 145,49Z"/>
+                                <Path Fill="#BFC2F3" Data="M44,54 L59,42 73,52 61,48 57,51 55,49Z M134,51 L146,43 155,48 146,46 141,50 140,48Z"/>
+                                <Path Fill="#1A1D36" Data="M95,69 l7,-13 7,13Z M108,71 l5,-11 5,11Z M28,68 l5,-11 5,11Z"/>
                                 <Path Data="M0,61 Q30,65 60,80 Q89,61 115,69 L139,59 160,63 V98 H0Z">
                                     <Path.Fill>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -187,6 +226,11 @@
                                     </Path.Fill>
                                 </Path>
                                 <Path Fill="#08090F" Data="M0,81 Q70,100 160,77 V98 H0Z M15,88 l7,-14 h-4 l6,-13 6,13 h-4 l7,14Z M127,86 l6,-12 h-3 l5,-11 5,11 h-3 l6,12Z"/>
+                                <Path Stroke="#9E9CC5D9" StrokeLineJoin="Round" StrokeThickness="1" Data="M18,74 L24,71 29,74 M130,75 L134,73 139,75"/>
+                                <Path Stroke="#FFDB84" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M24,62h.1 M21,72h.1 M27,78h.1 M134,64h.1 M137,74h.1 M131,79h.1"/>
+                                <Path Stroke="#8FEED9" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M26,70h.1 M21,80h.1 M133,72h.1 M136,81h.1"/>
                             </Canvas>
                         </Viewbox>
                         <StackPanel Grid.Row="3"
@@ -209,6 +253,8 @@
                             </Grid>
 
                             <TextBlock Text="{x:Static local:MainWindow.VersionCaption}"
+                                       Cursor="Hand" HorizontalAlignment="Left" ToolTip="Открыть праздничную открытку"
+                                       MouseLeftButtonUp="ReplayGreeting_Click"
                                        Foreground="#ABAAB7"
                                        FontSize="10"
                                        FontWeight="Bold"/>
@@ -404,7 +450,6 @@
                             <local:MenuScrollViewer VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled"
                                           CanContentScroll="False"
-                                          Padding="0,0,8,8"
                                           Margin="12">
                                 <StackPanel>
 
@@ -417,90 +462,34 @@
                                                Foreground="{StaticResource SecondaryBrush}"
                                                Margin="0,3,0,10"/>
 
-                                    <!-- Атмосфера -->
-                                    <Button Style="{StaticResource EffectCardButton}"
-                                            Tag="5"
-                                            Click="Navigate_Click"
-                                            Margin="0,0,0,8">
-
-                                        <StackPanel>
-
-                                            <Grid>
-
-                                                <StackPanel Orientation="Horizontal">
-
-                                                    <TextBlock Text="❄"
-                                                               FontSize="20"
-                                                               Margin="0,0,14,0"/>
-
-                                                    <StackPanel>
-
-                                                        <TextBlock Text="Атмосфера"
-                                                                   FontSize="15"
-                                                                   FontWeight="SemiBold"/>
-
-                                                        <TextBlock Text="Снег, дождь и другие атмосферные эффекты"
-                                                                   Foreground="{StaticResource SecondaryBrush}"
-                                                                   FontSize="12"
-                                                                   Margin="0,6,0,0"/>
-
-                                                    </StackPanel>
-
-                                                </StackPanel>
-
-                                                <TextBlock Text="›"
-                                                           FontSize="25"
-                                                           Foreground="{StaticResource SecondaryBrush}"
-                                                           HorizontalAlignment="Right"
-                                                           VerticalAlignment="Center"/>
-
-                                            </Grid>
-
-                                        </StackPanel>
-
+                                    <Button Style="{StaticResource EffectCardButton}" Tag="5" Click="Navigate_Click" Margin="0,0,0,8">
+                                        <DockPanel>
+                                            <Path Style="{StaticResource ForwardArrow}"/>
+                                            <Border Width="36" Height="36" CornerRadius="13" Background="#25223F" Margin="0,0,12,0">
+                                                <Canvas Width="28" Height="28" IsHitTestVisible="False">
+                                                    <Path Fill="{StaticResource ActionBrush}" Data="M8,18 L12,14 27,3 18,16 14,20 Z"/>
+                                                    <Path Stroke="#CBC0FF" StrokeThickness="1.2" StrokeStartLineCap="Round" Data="M5,15 L14,8 M16,22 L22,15"/>
+                                                    <Path Fill="#F8F5FF" Data="M9,12 Q10,18 16,19 Q10,20 9,26 Q8,20 2,19 Q8,18 9,12 M21,2 l1,2 2,1 -2,1 -1,2 -1,-2 -2,-1 2,-1 Z"/>
+                                                </Canvas>
+                                            </Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Атмосфера" FontSize="15" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Кометы, снег, дождь, листья и сакура" TextWrapping="Wrap" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
                                     </Button>
-
-                                    <!-- Питомцы -->
-                                    <Button Style="{StaticResource EffectCardButton}"
-                                            Tag="6"
-                                            Click="Navigate_Click"
-                                            Margin="0,0,0,8">
-
-                                        <StackPanel>
-
-                                            <Grid>
-
-                                                <StackPanel Orientation="Horizontal">
-
-                                                    <TextBlock Text="🐈"
-                                                               FontSize="20"
-                                                               Margin="0,0,14,0"/>
-
-                                                    <StackPanel>
-
-                                                        <TextBlock Text="Питомцы"
-                                                                   FontSize="15"
-                                                                   FontWeight="SemiBold"/>
-
-                                                        <TextBlock Text="Живые персонажи на рабочем столе"
-                                                                   Foreground="{StaticResource SecondaryBrush}"
-                                                                   FontSize="12"
-                                                                   Margin="0,6,0,0"/>
-
-                                                    </StackPanel>
-
-                                                </StackPanel>
-
-                                                <TextBlock Text="›"
-                                                           FontSize="25"
-                                                           Foreground="{StaticResource SecondaryBrush}"
-                                                           HorizontalAlignment="Right"
-                                                           VerticalAlignment="Center"/>
-
-                                            </Grid>
-
-                                        </StackPanel>
-
+                                    <Button Style="{StaticResource EffectCardButton}" Tag="6" Click="Navigate_Click" Margin="0,0,0,8">
+                                        <DockPanel>
+                                            <Path Style="{StaticResource ForwardArrow}"/>
+                                            <Border Width="36" Height="36" CornerRadius="13" Background="#152F30" Margin="0,0,12,0">
+                                                <Path HorizontalAlignment="Center" VerticalAlignment="Center" Fill="#A5EAD8"
+                                                      Data="M3,15 C3,12 7,8 10,8 C13,8 17,12 17,15 C17,20 12,17 10,17 C8,17 3,20 3,15 Z M1,8 a2,2.7 0 1 0 4,0 a2,2.7 0 1 0 -4,0 M5,4 a2,2.8 0 1 0 4,0 a2,2.8 0 1 0 -4,0 M11,4 a2,2.8 0 1 0 4,0 a2,2.8 0 1 0 -4,0 M15,8 a2,2.7 0 1 0 4,0 a2,2.7 0 1 0 -4,0"/>
+                                            </Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Питомцы" FontSize="15" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Выбор питомцев и реакция на мышь" TextWrapping="Wrap" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
                                     </Button>
 
                                     <!-- Windows дизайн -->
@@ -621,7 +610,7 @@
                                                     Click="ResetAllSettings_Click"
                                                     Style="{StaticResource ActionButton}"
                                                     Width="96"
-                                                    Height="42"
+                                                    Height="36"
                                                     FontSize="12"
                                                     VerticalAlignment="Center"/>
                                         </Grid>
@@ -632,7 +621,6 @@
                             </Grid>
 
                         </TabItem>
-
                         <!-- 3: Инфо -->
                         <TabItem>
                             <StackPanel Margin="12" TextElement.Foreground="{StaticResource TextBrush}">
@@ -657,7 +645,8 @@
                                                         </RadialGradientBrush>
                                                     </Ellipse.Fill>
                                                 </Ellipse>
-                                                <Image Source="/Wseasons;component/Assets/AppIcon.png"/>
+                                                <Image x:Name="InfoIcon" Source="/Wseasons;component/Assets/AppIcon.png"
+                                                       Cursor="Hand" MouseLeftButtonUp="InfoIcon_Click"/>
                                             </Grid>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock Text="Wseasons" FontSize="17" FontWeight="SemiBold"/>
@@ -708,7 +697,7 @@
                         <!-- 4: Настройки -->
                         <TabItem>
 
-                            <Grid Margin="12">
+                            <local:MenuScrollViewer Margin="12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
 
                                 <StackPanel>
 
@@ -735,7 +724,7 @@
                                             <TextBlock Text="Приложение автоматически запустится при входе в систему."
                                                        Foreground="{StaticResource SecondaryBrush}"
                                                        FontSize="11"
-                                                       Margin="0,10,0,0"
+                                                       Margin="0,5,0,0"
                                                        TextWrapping="Wrap"/>
 
                                         </StackPanel>
@@ -744,7 +733,7 @@
 
                                     <Border Style="{StaticResource CardStyle}" Margin="0,8,0,0">
                                         <DockPanel>
-                                            <Button x:Name="ClearShortcut" DockPanel.Dock="Right" Width="30" Height="30"
+                                            <Button x:Name="ClearShortcut" DockPanel.Dock="Right" Width="32" Height="32"
                                                     Margin="5,0,0,0" Content="×" FontSize="16" Padding="0" Visibility="Collapsed"
                                                     Style="{StaticResource StyleChoiceButton}" Click="ClearShortcut_Click"
                                                     AutomationProperties.Name="Удалить сочетание" ToolTip="Удалить сочетание"/>
@@ -763,123 +752,189 @@
                                         </DockPanel>
                                     </Border>
 
+                                    <Button x:Name="OpenBindingProfiles" Click="ShowBindingWarning"
+                                            Style="{StaticResource EffectCardButton}" Margin="0,8,0,0" Padding="13,0" MinHeight="40"
+                                            AutomationProperties.Name="Бинды и Макросы" AutomationProperties.ItemStatus="TEST">
+                                        <DockPanel>
+                                            <Path Style="{StaticResource ForwardArrow}"/>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE765;" Foreground="#A5EAD8"
+                                                       VerticalAlignment="Center" FontSize="17" Width="20" TextAlignment="Center" Margin="0,0,9,0"/>
+                                            <Border VerticalAlignment="Center" CornerRadius="7" BorderThickness="1"
+                                                    BorderBrush="{StaticResource NavSelectedOutline}" Background="{StaticResource NavSelectedBrush}"
+                                                    Padding="7,3" Margin="0,0,9,0">
+                                                <TextBlock Text="TEST" Foreground="#D6CEFF" FontSize="10" FontWeight="Bold"/>
+                                            </Border>
+                                            <TextBlock Text="Бинды и Макросы" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
+                                        </DockPanel>
+                                    </Button>
+
                                     <UniformGrid Columns="2" Margin="0,8,0,0">
-                                        <Button Style="{StaticResource EffectCardButton}" Tag="1" Click="Navigate_Click" Margin="0,0,4,0">
+                                        <UniformGrid.Resources>
+                                            <Style TargetType="Button" BasedOn="{StaticResource EffectCardButton}">
+                                                <Setter Property="FontSize" Value="12"/>
+                                                <Setter Property="Height" Value="40"/>
+                                                <Setter Property="Padding" Value="13,0"/>
+                                            </Style>
+                                        </UniformGrid.Resources>
+                                        <Button Tag="1" Click="Navigate_Click" Margin="0,0,4,4">
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" Foreground="#C3B9FF" FontSize="17" VerticalAlignment="Center"/>
+                                                <TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" Foreground="#C3B9FF" FontSize="17" Width="20" TextAlignment="Center" VerticalAlignment="Center"/>
                                                 <TextBlock Text="Оформление" VerticalAlignment="Center" Margin="9,0,0,0"/>
                                             </StackPanel>
                                         </Button>
-                                        <Button Style="{StaticResource EffectCardButton}" Tag="2" Click="Navigate_Click" Margin="4,0,0,0">
+                                        <Button Tag="2" Click="Navigate_Click" Margin="4,0,0,4">
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" Foreground="#A5EAD8" FontSize="17" VerticalAlignment="Center"/>
-                                                <TextBlock Text="Производительность" FontSize="12" VerticalAlignment="Center" Margin="9,0,0,0"/>
+                                                <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" Foreground="#A5EAD8" FontSize="17" Width="20" TextAlignment="Center" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Производительность" VerticalAlignment="Center" Margin="9,0,0,0"/>
                                             </StackPanel>
                                         </Button>
-                                        <Button Style="{StaticResource EffectCardButton}" Tag="5" Click="Navigate_Click" Margin="0,8,4,0">
+                                        <Button Tag="5" Click="Navigate_Click" Margin="0,4,4,0">
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="&#xE9CA;" FontFamily="Segoe MDL2 Assets" Foreground="#C3B9FF" FontSize="17" VerticalAlignment="Center"/>
+                                                <TextBlock Text="&#xE9CA;" FontFamily="Segoe MDL2 Assets" Foreground="#C3B9FF" FontSize="17" Width="20" TextAlignment="Center" VerticalAlignment="Center"/>
                                                 <TextBlock Text="Атмосфера" VerticalAlignment="Center" Margin="9,0,0,0"/>
                                             </StackPanel>
                                         </Button>
-                                        <Button Style="{StaticResource EffectCardButton}" Tag="6" Click="Navigate_Click" Margin="4,8,0,0">
+                                        <Button Tag="6" Click="Navigate_Click" Margin="4,4,0,0">
                                             <StackPanel Orientation="Horizontal">
-                                                <Path VerticalAlignment="Center" HorizontalAlignment="Left" Fill="#A5EAD8" Data="M3,15 C3,12 7,8 10,8 C13,8 17,12 17,15 C17,20 12,17 10,17 C8,17 3,20 3,15 Z M1,8 a2,2.7 0 1 0 4,0 a2,2.7 0 1 0 -4,0 M5,4 a2,2.8 0 1 0 4,0 a2,2.8 0 1 0 -4,0 M11,4 a2,2.8 0 1 0 4,0 a2,2.8 0 1 0 -4,0 M15,8 a2,2.7 0 1 0 4,0 a2,2.7 0 1 0 -4,0"/>
-                                                <TextBlock Text="Питомцы" FontSize="12" VerticalAlignment="Center" Margin="9,0,0,0"/>
+                                                <Path Width="20" VerticalAlignment="Center" HorizontalAlignment="Left" Fill="#A5EAD8" Data="M3,15 C3,12 7,8 10,8 C13,8 17,12 17,15 C17,20 12,17 10,17 C8,17 3,20 3,15 Z M1,8 a2,2.7 0 1 0 4,0 a2,2.7 0 1 0 -4,0 M5,4 a2,2.8 0 1 0 4,0 a2,2.8 0 1 0 -4,0 M11,4 a2,2.8 0 1 0 4,0 a2,2.8 0 1 0 -4,0 M15,8 a2,2.7 0 1 0 4,0 a2,2.7 0 1 0 -4,0"/>
+                                                <TextBlock Text="Питомцы" VerticalAlignment="Center" Margin="9,0,0,0"/>
                                             </StackPanel>
                                         </Button>
                                     </UniformGrid>
                                 </StackPanel>
 
-                            </Grid>
+                            </local:MenuScrollViewer>
 
                         </TabItem>
 
-                        <!-- 5: Выбор атмосферных эффектов -->
+                        <!-- 5: Атмосфера -->
                         <TabItem>
-                            <local:MenuScrollViewer x:Name="EffectsPageScrollViewer"
-                                          VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled"
-                                          CanContentScroll="False"
-                                          Padding="0,0,8,8">
-                                <StackPanel Margin="12,12,8,12">
-                                    <TextBlock Text="Атмосфера" Foreground="{StaticResource TextBrush}" FontSize="21" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Выбери эффект для рабочего стола" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,3,0,10"/>
-                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12" Padding="12,10">
-                                        <Grid>
-                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <Border Width="40" Height="40" Background="#232536" CornerRadius="24" VerticalAlignment="Center"><TextBlock Text="❄" Foreground="{StaticResource TextBrush}" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0"><TextBlock Text="Снег" Foreground="{StaticResource TextBrush}" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="Падающие снежинки" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,5,0,0"/></StackPanel>
-                                                <ToggleButton x:Name="SnowToggleButton" AutomationProperties.Name="Снег" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Snow" Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
-                                            </Grid>
-                                            <StackPanel Grid.Row="1" Margin="0,9,0,0">
-
-                                                <Grid AutomationProperties.Name="Стиль снега"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                    <Button x:Name="SnowStyle0Button" Grid.Column="0" Tag="0" Click="SnowStyle_Click" Content="Лёгкие" Style="{StaticResource StyleChoiceButton}" Margin="0,0,5,0"/>
-                                                    <Button x:Name="SnowStyle1Button" Grid.Column="1" Tag="1" Click="SnowStyle_Click" Content="Обычные" Style="{StaticResource StyleChoiceButton}" Margin="2,0,2,0"/>
-                                                    <Button x:Name="SnowStyle2Button" Grid.Column="2" Tag="2" Click="SnowStyle_Click" Content="Детальные" Style="{StaticResource StyleChoiceButton}" Margin="5,0,0,0"/>
-                                                </Grid>
-                                            </StackPanel>
-                                        </Grid>
+                            <local:MenuScrollViewer x:Name="EffectsPageScrollViewer" VerticalScrollBarVisibility="Auto"
+                                                    HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+                                <StackPanel Margin="12">
+                                    <DockPanel Margin="0,0,0,10">
+                                        <Button x:Name="WeatherBack" Style="{StaticResource BackButton}" Tag="Back" Click="Navigate_Click" Margin="0,0,10,0"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Атмосфера" Foreground="{StaticResource TextBrush}" FontSize="21" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Выберите эффект и его детализацию" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,3,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <ToggleButton x:Name="CometToggleButton" AutomationProperties.Name="Падающие звёзды" DockPanel.Dock="Right"
+                                                              Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Comet"
+                                                              Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
+                                                <Border Width="38" Height="38" Background="#25223F" CornerRadius="14" Margin="0,0,12,0">
+                                                    <Canvas Width="28" Height="28" IsHitTestVisible="False">
+                                                        <Path Fill="{StaticResource ActionBrush}" Data="M8,18 L12,14 27,3 18,16 14,20 Z"/>
+                                                        <Path Stroke="#CBC0FF" StrokeThickness="1.2" StrokeStartLineCap="Round" Data="M5,15 L14,8 M16,22 L22,15"/>
+                                                        <Path Fill="#F8F5FF" Data="M9,12 Q10,18 16,19 Q10,20 9,26 Q8,20 2,19 Q8,18 9,12 M21,2 l1,2 2,1 -2,1 -1,2 -1,-2 -2,-1 2,-1 Z"/>
+                                                    </Canvas>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="Падающие звёзды" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="Кометы с искристым хвостом" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <UniformGrid x:Name="CometStyles" Tag="Comet" Columns="3" Margin="0,8,0,0" AutomationProperties.Name="Падающие звёзды · детализация">
+                                                <Button Content="Лёгкие" Tag="0" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="0,0,4,0"/>
+                                                <Button Content="Обычные" Tag="1" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="2,0"/>
+                                                <Button Content="Детальные" Tag="2" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="4,0,0,0"/>
+                                            </UniformGrid>
+                                        </StackPanel>
                                     </Border>
-                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12" Padding="12,10">
-                                        <Grid>
-                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <Border Width="40" Height="40" Background="#152B34" CornerRadius="24" VerticalAlignment="Center"><TextBlock Text="🌧" Foreground="{StaticResource TextBrush}" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0"><TextBlock Text="Дождь" Foreground="{StaticResource TextBrush}" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="Дождевые капли" Foreground="{StaticResource SecondaryBrush}" FontSize="12" Margin="0,5,0,0"/></StackPanel>
-                                                <ToggleButton x:Name="RainToggleButton" AutomationProperties.Name="Дождь" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Rain" Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
-                                            </Grid>
-                                            <StackPanel Grid.Row="1" Margin="0,9,0,0">
-
-                                                <Grid AutomationProperties.Name="Стиль дождя"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                    <Button x:Name="RainStyle0Button" Grid.Column="0" Tag="0" Click="RainStyle_Click" Content="Лёгкие" Style="{StaticResource StyleChoiceButton}" Margin="0,0,5,0"/>
-                                                    <Button x:Name="RainStyle1Button" Grid.Column="1" Tag="1" Click="RainStyle_Click" Content="Обычные" Style="{StaticResource StyleChoiceButton}" Margin="2,0,2,0"/>
-                                                    <Button x:Name="RainStyle2Button" Grid.Column="2" Tag="2" Click="RainStyle_Click" Content="Детальные" Style="{StaticResource StyleChoiceButton}" Margin="5,0,0,0"/>
-                                                </Grid>
-                                            </StackPanel>
-                                        </Grid>
+                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <ToggleButton x:Name="SnowToggleButton" AutomationProperties.Name="Снег" DockPanel.Dock="Right"
+                                                              Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Snow"
+                                                              Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
+                                                <Border Width="38" Height="38" Background="#202638" CornerRadius="14" Margin="0,0,12,0">
+                                                    <Canvas Width="28" Height="28" IsHitTestVisible="False">
+                                                        <Path Data="M14,2 V26 M4,8 L24,20 M4,20 L24,8 M10,4 L14,8 18,4 M10,24 L14,20 18,24 M4,12 L9,11 8,6 M20,22 L19,17 24,16 M4,16 L9,17 8,22 M20,6 L19,11 24,12" Stroke="#CBDEFF" StrokeThickness="1.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                    </Canvas>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="Снег" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="Падающие снежинки" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <UniformGrid x:Name="SnowStyles" Tag="Snow" Columns="3" Margin="0,8,0,0" AutomationProperties.Name="Снег · детализация">
+                                                <Button Content="Лёгкие" Tag="0" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="0,0,4,0"/>
+                                                <Button Content="Обычные" Tag="1" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="2,0"/>
+                                                <Button Content="Детальные" Tag="2" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="4,0,0,0"/>
+                                            </UniformGrid>
+                                        </StackPanel>
                                     </Border>
-                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
-                                        <Grid>
-                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <Border Width="40" Height="40" Background="#59402D" CornerRadius="24" VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock Text="❧" FontSize="27" Foreground="#F3A54A" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Осенние листья" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/><TextBlock Text="Падающие листья" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,5,0,0"/></StackPanel>
-                                                <ToggleButton x:Name="LeavesToggleButton" AutomationProperties.Name="Осенние листья" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Leaves" Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
-                                            </Grid>
-                                            <StackPanel Grid.Row="1" Margin="0,9,0,0">
-
-                                                <Grid AutomationProperties.Name="Стиль листьев"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                    <Button x:Name="LeavesStyle0Button" Grid.Column="0" Tag="0" Click="LeavesStyle_Click" Content="Лёгкие" Style="{StaticResource StyleChoiceButton}" Margin="0,0,5,0"/>
-                                                    <Button x:Name="LeavesStyle1Button" Grid.Column="1" Tag="1" Click="LeavesStyle_Click" Content="Обычные" Style="{StaticResource StyleChoiceButton}" Margin="2,0,2,0"/>
-                                                    <Button x:Name="LeavesStyle2Button" Grid.Column="2" Tag="2" Click="LeavesStyle_Click" Content="Детальные" Style="{StaticResource StyleChoiceButton}" Margin="5,0,0,0"/>
-                                                </Grid>
-                                            </StackPanel>
-                                        </Grid>
+                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <ToggleButton x:Name="RainToggleButton" AutomationProperties.Name="Дождь" DockPanel.Dock="Right"
+                                                              Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Rain"
+                                                              Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
+                                                <Border Width="38" Height="38" Background="#152B34" CornerRadius="14" Margin="0,0,12,0">
+                                                    <Canvas Width="28" Height="28" IsHitTestVisible="False">
+                                                        <Path Data="M9,17 H7 A5,5 0 0 1 7,7 A7,7 0 0 1 20,8 A4.5,4.5 0 0 1 21,17 H20 M12,17 L9,22 M17,17 L13,25 M20,20 L18,24" Stroke="#ADE7F7" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                    </Canvas>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="Дождь" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="Дождевые капли" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <UniformGrid x:Name="RainStyles" Tag="Rain" Columns="3" Margin="0,8,0,0" AutomationProperties.Name="Дождь · детализация">
+                                                <Button Content="Лёгкие" Tag="0" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="0,0,4,0"/>
+                                                <Button Content="Обычные" Tag="1" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="2,0"/>
+                                                <Button Content="Детальные" Tag="2" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="4,0,0,0"/>
+                                            </UniformGrid>
+                                        </StackPanel>
                                     </Border>
-                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,4">
-                                        <Grid>
-                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                <Border Width="40" Height="40" Background="#4D354D" CornerRadius="24" VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock Text="✿" FontSize="25" Foreground="#F08DBB" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Сакура" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/><TextBlock Text="Падающие лепестки" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,5,0,0"/></StackPanel>
-                                                <ToggleButton x:Name="SakuraToggleButton" AutomationProperties.Name="Сакура" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Sakura" Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
-                                            </Grid>
-                                            <StackPanel Grid.Row="1" Margin="0,9,0,0">
-
-                                                <Grid AutomationProperties.Name="Стиль сакуры"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                    <Button x:Name="SakuraStyle0Button" Grid.Column="0" Tag="0" Click="SakuraStyle_Click" Content="Лёгкие" Style="{StaticResource StyleChoiceButton}" Margin="0,0,5,0"/>
-                                                    <Button x:Name="SakuraStyle1Button" Grid.Column="1" Tag="1" Click="SakuraStyle_Click" Content="Обычные" Style="{StaticResource StyleChoiceButton}" Margin="2,0,2,0"/>
-                                                    <Button x:Name="SakuraStyle2Button" Grid.Column="2" Tag="2" Click="SakuraStyle_Click" Content="Детальные" Style="{StaticResource StyleChoiceButton}" Margin="5,0,0,0"/>
-                                                </Grid>
-                                            </StackPanel>
-                                        </Grid>
+                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <ToggleButton x:Name="LeavesToggleButton" AutomationProperties.Name="Осенние листья" DockPanel.Dock="Right"
+                                                              Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Leaves"
+                                                              Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
+                                                <Border Width="38" Height="38" Background="#362720" CornerRadius="14" Margin="0,0,12,0">
+                                                    <Canvas Width="28" Height="28" IsHitTestVisible="False">
+                                                        <Path Data="M6,21 C-1,8 15,8 24,3 C24,20 18,25 6,21 M3,25 L19,10 M11,17 L11,12 M10,18 L17,18" Stroke="#FFBE85" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                    </Canvas>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="Осенние листья" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="Падающие листья" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <UniformGrid x:Name="LeavesStyles" Tag="Leaves" Columns="3" Margin="0,8,0,0" AutomationProperties.Name="Осенние листья · детализация">
+                                                <Button Content="Лёгкие" Tag="0" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="0,0,4,0"/>
+                                                <Button Content="Обычные" Tag="1" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="2,0"/>
+                                                <Button Content="Детальные" Tag="2" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="4,0,0,0"/>
+                                            </UniformGrid>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <ToggleButton x:Name="SakuraToggleButton" AutomationProperties.Name="Сакура" DockPanel.Dock="Right"
+                                                              Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Tag="Sakura"
+                                                              Checked="WeatherToggle_Changed" Unchecked="WeatherToggle_Changed"/>
+                                                <Border Width="38" Height="38" Background="#372235" CornerRadius="14" Margin="0,0,12,0">
+                                                    <Canvas Width="28" Height="28" IsHitTestVisible="False">
+                                                        <Path Stroke="#FFB3DE" StrokeThickness="1.6" StrokeLineJoin="Round" Data="M14,10 C4,2 24,2 14,10 C24,0 30,16 18,14 C32,21 15,30 14,18 C11,31 -2,19 10,14 C-3,16 5,0 14,10Z"/><Ellipse Canvas.Left="12" Canvas.Top="12" Height="4" Width="4" Fill="#FFCBBD"/>
+                                                    </Canvas>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="Сакура" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="Падающие лепестки" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <UniformGrid x:Name="SakuraStyles" Tag="Sakura" Columns="3" Margin="0,8,0,0" AutomationProperties.Name="Сакура · детализация">
+                                                <Button Content="Лёгкие" Tag="0" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="0,0,4,0"/>
+                                                <Button Content="Обычные" Tag="1" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="2,0"/>
+                                                <Button Content="Детальные" Tag="2" Click="WeatherStyle_Click" Style="{StaticResource StyleChoiceButton}" Margin="4,0,0,0"/>
+                                            </UniformGrid>
+                                        </StackPanel>
                                     </Border>
                                 </StackPanel>
                             </local:MenuScrollViewer>
@@ -890,15 +945,26 @@
                             <local:MenuScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <Grid Margin="12">
                                 <StackPanel>
-                                    <TextBlock Text="Питомцы"
-                                               Foreground="{StaticResource TextBrush}"
-                                               FontSize="21"
-                                               FontWeight="SemiBold"/>
-                                    <TextBlock Text="Живые персонажи на рабочем столе"
-                                               Foreground="{StaticResource SecondaryBrush}"
-                                               Margin="0,3,0,10"/>
+                                    <DockPanel Margin="0,0,0,10">
+                                        <Button x:Name="PetsBack" Style="{StaticResource BackButton}" Tag="Back" Click="Navigate_Click" Margin="0,0,10,0"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Питомцы" Foreground="{StaticResource TextBrush}" FontSize="21" FontWeight="SemiBold"/>
 
-                                    <Border Padding="12,6" Style="{StaticResource CardStyle}" Margin="0,0,0,4">
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Style="{StaticResource CardStyle}" BorderBrush="{StaticResource NavSelectedOutline}" Padding="12,8" Margin="0,0,0,8">
+                                        <DockPanel>
+                                            <ToggleButton x:Name="InteractionToggle" ToolTip="Наведите курсор на питомца, погладьте его или перетащите левой кнопкой мыши." AutomationProperties.Name="Взаимодействие с питомцами"
+                                                          DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource EffectToggleStyle}"
+                                                          Checked="Interaction_Changed" Unchecked="Interaction_Changed"/>
+                                            <StackPanel Margin="0,0,8,0" VerticalAlignment="Center">
+                                                <TextBlock Text="Реакция на мышь" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                                                <TextBlock x:Name="InteractionHint" FontSize="11" Foreground="{StaticResource SecondaryBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+
+                                    <Border Padding="12,5" Style="{StaticResource CardStyle}" Margin="0,0,0,4">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -914,13 +980,13 @@
                                                       Data="M17.5,22 Q20,21 22.5,22 L20,25Z"/>
                                             </Canvas>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="Ратник" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/>
+                                                <TextBlock Text="Ратник" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="SemiBold"/>
                                                 <TextBlock Text="Версия 1.3.4 Beta" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,8,0" TextWrapping="Wrap"/>
                                             </StackPanel>
                                             <ToggleButton x:Name="CatToggleButton" AutomationProperties.Name="Ратник" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="PetToggle_Changed" Unchecked="PetToggle_Changed"/>
                                         </Grid>
                                     </Border>
-                                    <Border Padding="12,6" Style="{StaticResource CardStyle}" Margin="0,0,0,4">
+                                    <Border Padding="12,5" Style="{StaticResource CardStyle}" Margin="0,0,0,4">
                                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                             <Canvas Style="{StaticResource PetPortrait}">
                                                 <Path Style="{StaticResource PetOutline}" Stroke="{StaticResource DogInk}" Fill="#392522"
@@ -934,11 +1000,11 @@
                                                 <Path Fill="{StaticResource DogInk}"
                                                       Data="M16,22 Q20,20 24,22 Q20,29 16,22Z"/>
                                             </Canvas>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Тофа" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/><TextBlock Text="Версия 0.6 (милая вкусняшка🥰)" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,8,0" TextWrapping="Wrap"/></StackPanel>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Тофа" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="SemiBold"/><TextBlock Text="Версия 0.6 (милая вкусняшка🥰)" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,8,0" TextWrapping="Wrap"/></StackPanel>
                                             <ToggleButton x:Name="DogToggleButton" AutomationProperties.Name="Тофа" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="PetToggle_Changed" Unchecked="PetToggle_Changed"/>
                                         </Grid>
                                     </Border>
-                                    <Border Padding="12,6" Style="{StaticResource CardStyle}" Margin="0,0,0,4">
+                                    <Border Padding="12,5" Style="{StaticResource CardStyle}" Margin="0,0,0,4">
                                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                             <Canvas Style="{StaticResource PetPortrait}">
                                                 <Path Style="{StaticResource PetOutline}" Stroke="{StaticResource RatInk}" Fill="#2C2741"
@@ -950,11 +1016,11 @@
                                                 <Path Fill="{StaticResource RatInk}"
                                                       Data="M17,30 Q20,28 23,30 L20,34Z"/>
                                             </Canvas>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Рататуй" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/><TextBlock Text="Версия 0.2 Beta (мне бы кто готовил🥺)" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,8,0" TextWrapping="Wrap"/></StackPanel>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Рататуй" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="SemiBold"/><TextBlock Text="Версия 0.2 Beta (мне бы кто готовил🥺)" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,8,0" TextWrapping="Wrap"/></StackPanel>
                                             <ToggleButton x:Name="RatToggleButton" AutomationProperties.Name="Рататуй" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="PetToggle_Changed" Unchecked="PetToggle_Changed"/>
                                         </Grid>
                                     </Border>
-                                    <Border Padding="12,6" Style="{StaticResource CardStyle}" Margin="0,0,0,4">
+                                    <Border Padding="12,5" Style="{StaticResource CardStyle}">
                                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                             <Canvas Style="{StaticResource PetPortrait}">
                                                 <Path Style="{StaticResource PetOutline}" Stroke="{StaticResource PigeonInk}" Fill="#192F39"
@@ -966,7 +1032,7 @@
                                                 <Path Fill="{StaticResource PigeonInk}"
                                                       Data="M21,14 A2,2 0 1 0 25,14 A2,2 0 1 0 21,14Z"/>
                                             </Canvas>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Уебище" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="Medium"/><TextBlock Text="Версия 0.0.2 Beta (я хз че сним🤮)" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,8,0" TextWrapping="Wrap"/></StackPanel>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Уебище" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="SemiBold"/><TextBlock Text="Версия 0.0.2 Beta (я хз че сним🤮)" Foreground="{StaticResource SecondaryBrush}" FontSize="11" Margin="0,4,8,0" TextWrapping="Wrap"/></StackPanel>
                                             <ToggleButton x:Name="PigeonToggleButton" AutomationProperties.Name="Уебище" Grid.Column="2" Style="{StaticResource EffectToggleStyle}" VerticalAlignment="Center" Checked="PetToggle_Changed" Unchecked="PetToggle_Changed"/>
                                         </Grid>
                                     </Border>
@@ -975,12 +1041,175 @@
                             </local:MenuScrollViewer>
                         </TabItem>
 
+                        <!-- 7: Выбор профиля -->
+                        <TabItem>
+                            <StackPanel Margin="12" TextElement.Foreground="{StaticResource TextBrush}">
+                                <DockPanel Margin="0,0,0,12">
+                                    <Button Style="{StaticResource BackButton}" Tag="4" Click="Navigate_Click" AutomationProperties.Name="Назад в настройки"/>
+                                    <TextBlock Text="Бинды и Макросы" Margin="10,0,0,0" VerticalAlignment="Center"
+                                               FontSize="21" FontWeight="SemiBold"/>
+                                </DockPanel>
+                                <StackPanel x:Name="BindingProfiles">
+                                    <StackPanel.Resources>
+                                        <ResourceDictionary>
+                                            <ResourceDictionary.MergedDictionaries>
+                                                <ResourceDictionary Source="/Wseasons;component/ProfileIcons.xaml"/>
+                                            </ResourceDictionary.MergedDictionaries>
+                                            <Style TargetType="Button" BasedOn="{StaticResource EffectCardButton}">
+                                                <Setter Property="Margin" Value="0,0,0,8"/>
+                                                <EventSetter Event="Click" Handler="Navigate_Click"/>
+                                                <Setter Property="ContentTemplate">
+                                                    <Setter.Value>
+                                                        <DataTemplate>
+                                                            <DockPanel>
+                                                                <Path Style="{StaticResource ForwardArrow}"/>
+                                                                <Border DockPanel.Dock="Right" MinWidth="30" Padding="8,4" VerticalAlignment="Center" CornerRadius="10">
+                                                                    <Border.Style>
+                                                                        <Style TargetType="Border">
+                                                                            <Setter Property="Background" Value="#152F30"/>
+                                                                            <Setter Property="TextElement.Foreground" Value="#A5EAD8"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding (AutomationProperties.ItemStatus), RelativeSource={RelativeSource AncestorType=Button}}" Value="Пусто">
+                                                                                    <Setter Property="Background" Value="#20202B"/>
+                                                                                    <Setter Property="TextElement.Foreground" Value="{StaticResource SecondaryBrush}"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Border.Style>
+                                                                    <TextBlock Text="{Binding (AutomationProperties.ItemStatus), RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                               TextAlignment="Center" FontSize="11" FontWeight="SemiBold"/>
+                                                                </Border>
+                                                                <Image Source="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                       Width="36" Height="36" Margin="0,0,12,0"/>
+                                                                <TextBlock Text="{Binding}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </ResourceDictionary>
+                                    </StackPanel.Resources>
+                                    <Button Content="Windows (глобалка)" Tag="{x:Static local:BindingProfile.Windows}" CommandParameter="{StaticResource WindowsIcon}"/>
+                                    <Button Content="Counter Strike 2" Tag="{x:Static local:BindingProfile.CounterStrike2}" CommandParameter="{StaticResource CS2Icon}"/>
+                                    <Button Content="SCP : SL" Tag="{x:Static local:BindingProfile.ScpSl}" CommandParameter="{StaticResource SCPIcon}"/>
+                                    <Button Content="Roblox" Tag="{x:Static local:BindingProfile.Roblox}" CommandParameter="{StaticResource RobloxIcon}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </TabItem>
+
+                        <!-- 8: Бинды и макросы выбранного профиля -->
+                        <TabItem>
+                            <DockPanel Margin="12" TextElement.Foreground="{StaticResource TextBrush}">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <Button Style="{StaticResource BackButton}" Tag="7" Click="Navigate_Click" AutomationProperties.Name="Назад к профилям"/>
+                                    <Image x:Name="ProfileIcon" Width="32" Height="32" Margin="10,0"/>
+                                    <TextBlock x:Name="ProfileTitle" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <TextBlock DockPanel.Dock="Top" x:Name="ProfileHint" Margin="1,0,4,12"
+                                           FontSize="11" Foreground="{StaticResource SecondaryBrush}" TextWrapping="Wrap"/>
+                                <local:MenuScrollViewer x:Name="ProfileScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel>
+                                        <Expander x:Name="CommandSection" Style="{StaticResource ProfileGroup}" Foreground="#C3B9FF"
+                                                  AutomationProperties.Name="{Binding Text, ElementName=CommandTitle}">
+                                            <Expander.Header>
+                                                <DockPanel>
+                                                    <Border DockPanel.Dock="Right" CornerRadius="9" Background="#25223F" MinWidth="27" Padding="6,3" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="CommandCount" Text="0" Foreground="#C3B9FF" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                                    </Border>
+                                                    <Border Background="#25223F" CornerRadius="10" Width="32" Height="32">
+                                                        <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17" Text="&#xE765;"
+                                                                   Foreground="#C3B9FF" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                    </Border>
+                                                    <TextBlock x:Name="CommandTitle" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="SemiBold"
+                                                               Margin="10,0,5,0" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Expander.Header>
+                                            <StackPanel>
+                                                <DockPanel x:Name="WindowsBinds" Margin="6,3,6,12" Visibility="Collapsed">
+                                                    <ToggleButton x:Name="AltTabToggle" Style="{StaticResource EffectToggleStyle}"
+                                                                  DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                                  AutomationProperties.Name="Блокировать Alt+Tab" Click="AltTabToggle_Click"/>
+                                                    <StackPanel Margin="0,0,10,0">
+                                                        <TextBlock Text="Блокировать Alt+Tab" FontSize="13" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="Отключает переключение окон в Windows и играх, пока работает Wseasons."
+                                                                   TextWrapping="Wrap" FontSize="11" Margin="0,5,0,0"
+                                                                   Foreground="{StaticResource SecondaryBrush}"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <TextBlock x:Name="EmptyCommands" Style="{StaticResource EmptyGroup}" Text="Биндов и макросов пока нет"/>
+                                                <StackPanel x:Name="CommandRows"/>
+                                            </StackPanel>
+                                        </Expander>
+                                        <Expander x:Name="HighMacros" Style="{StaticResource ProfileGroup}" Foreground="#FFAA9B"
+                                                  AutomationProperties.Name="HIGH Макросы (Опасно)">
+                                            <Expander.Header>
+                                                <DockPanel>
+                                                    <Border DockPanel.Dock="Right" CornerRadius="9" Background="#381F27" MinWidth="27" Padding="6,3" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="HighCount" Text="0" Foreground="#FFAA9B" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                                    </Border>
+                                                    <Border Background="#381F27" CornerRadius="10" Width="32" Height="32">
+                                                        <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="17" Text="&#xE7BA;"
+                                                                   Foreground="#FFAA9B" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                    </Border>
+                                                    <TextBlock Text="HIGH Макросы (Опасно)" Foreground="#FFAA9B" FontSize="14" FontWeight="SemiBold"
+                                                               Margin="10,0,5,0" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Expander.Header>
+                                            <TextBlock Style="{StaticResource EmptyGroup}" Text="Макросов пока нет"/>
+                                        </Expander>
+                                    </StackPanel>
+                                </local:MenuScrollViewer>
+
+                            </DockPanel>
+                        </TabItem>
                     </TabControl>
 
                 </Border>
 
             </Grid>
 
+                    <Border x:Name="Notice" Opacity="0" Grid.Row="1" Panel.ZIndex="1" Margin="0,24,0,0" HorizontalAlignment="Center"
+                            VerticalAlignment="Top" IsHitTestVisible="False" CornerRadius="12"
+                            Background="{StaticResource NavSelectedBrush}" Padding="12,6" BorderThickness="1" BorderBrush="{StaticResource NavSelectedOutline}">
+                        <Border.RenderTransform><TranslateTransform x:Name="NoticeOffset"/></Border.RenderTransform>
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M0,4 L3,7 10,0" Stroke="#9EF7CC" StrokeThickness="1.6"
+                                  StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                            <TextBlock x:Name="NoticeText" Foreground="{StaticResource TextBrush}"
+                                       FontSize="11" FontWeight="Medium" AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+                    </Border>
+
+            <ContentControl x:Name="GreetingHost" Grid.Row="1" Visibility="Collapsed"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                            Focusable="False" KeyboardNavigation.TabNavigation="Cycle"/>
+            <local:HolidaySnow x:Name="FestiveLayer" Grid.Row="1" Panel.ZIndex="1"
+                               ClipToBounds="True" IsHitTestVisible="False"/>
+        </Grid>
+        <Border x:Name="BindingWarning" Visibility="Collapsed" CornerRadius="24" Background="#B006060E"
+                KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="BindingWarning_KeyDown">
+            <Border Width="398" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    CornerRadius="19" Background="{StaticResource PanelBrush}" Padding="20"
+                    BorderBrush="{StaticResource NavSelectedOutline}" BorderThickness="1">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="20"
+                                   Foreground="#FFD197" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="Бинды и Макросы" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                    </StackPanel>
+                    <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="20" Foreground="{StaticResource TextBrush}"
+                               Margin="0,14,0,0" Text="Некоторые бинды и макросы могут быть запрещены в играх на официальных или публичных серверах."/>
+                    <TextBlock Text="Используйте на свой страх и риск." Margin="0,7,0,18"
+                               Foreground="#FFD197" FontSize="13"/>
+                    <UniformGrid Columns="2">
+                        <Button x:Name="CancelBindingWarning" Content="Отменить" Click="BindingWarning_Click"
+                                Style="{StaticResource StyleChoiceButton}" Height="36" FontSize="13" Margin="0,0,5,0"/>
+                        <Button x:Name="AcceptBindingWarning" Content="ОК" Tag="7" Click="BindingWarning_Click"
+                                Style="{StaticResource ActionButton}" Height="36" FontSize="13" Margin="5,0,0,0"/>
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+        </Border>
         </Grid>
 
     </Border>

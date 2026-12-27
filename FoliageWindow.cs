@@ -1,3 +1,4 @@
+using System.Windows.Media.Imaging;
 using System.Windows.Media;
 using Color = System.Windows.Media.Color;
 
@@ -15,12 +16,17 @@ public abstract class FoliageWindow : WeatherWindow
         this.leaves = leaves;
     }
 
+    internal override WeatherKind Kind => leaves ? WeatherKind.Leaves : WeatherKind.Sakura;
+    internal override BitmapSource[] Sprites(int style) => style == 0
+        ? Array.ConvertAll(palette.Dots, WeatherRenderer.Dot)
+        : (style == 2 ? palette.Detailed : palette.Normal).Value.Cast<BitmapSource>().ToArray();
+
     protected sealed class Palette
     {
         internal readonly SolidColorBrush[] Dots;
-        internal readonly Lazy<DrawingImage[]> Normal, Detailed;
+        internal readonly Lazy<ImageSource[]> Normal, Detailed;
 
-        internal Palette(Color[] colors, Func<Color, bool, DrawingImage> draw)
+        internal Palette(Color[] colors, Func<Color, bool, ImageSource> draw)
         {
             Dots = Array.ConvertAll(colors, c => new SolidColorBrush(c));
             foreach (var brush in Dots) brush.Freeze();

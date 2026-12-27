@@ -25,10 +25,8 @@ public partial class MainWindow
         base.OnSourceInitialized(e);
         shortcutSource = (HwndSource)PresentationSource.FromVisual(this);
         shortcutSource.AddHook(ShortcutMessage);
-        if (settings.MenuKey != 0 && !TryBindShortcut(settings.MenuModifiers, settings.MenuKey))
-            UpdateShortcut("Недоступно. Назначьте другое");
-        else
-            UpdateShortcut();
+        if (settings.MenuKey != 0) TryBindShortcut(settings.MenuModifiers, settings.MenuKey);
+        UpdateShortcut();
     }
 
     private IntPtr ShortcutMessage(IntPtr hwnd, int message, IntPtr id, IntPtr data, ref bool handled)
@@ -77,7 +75,8 @@ public partial class MainWindow
     private void UpdateShortcut(string hint = ShortcutHint)
     {
         recordingShortcut = false;
-        ShortcutHelp.Text = hint;
+        ShortcutHelp.Text = settings.MenuKey != 0 && shortcutId == 0
+            ? "Недоступно. Назначьте другое" : hint;
         ClearShortcut.Visibility = settings.MenuKey == 0 ? Visibility.Collapsed : Visibility.Visible;
         if (!ValidShortcut(settings.MenuModifiers, settings.MenuKey))
         {
@@ -134,7 +133,7 @@ public partial class MainWindow
             return;
         }
         UpdateShortcut();
-        NotifyMenu(shortcutId == 0 ? "Сочетание удалено" : "Сочетание назначено");
+        NotifyMenu("Сочетание назначено");
         SaveSettings();
     }
 
@@ -143,7 +142,7 @@ public partial class MainWindow
         ReleaseShortcut();
         settings.MenuKey = settings.MenuModifiers = 0;
         UpdateShortcut();
-        NotifyMenu(shortcutId == 0 ? "Сочетание удалено" : "Сочетание назначено");
+        NotifyMenu("Сочетание удалено");
         SaveSettings();
     }
 }

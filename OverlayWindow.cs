@@ -17,9 +17,20 @@ internal static class OverlayWindow
         window.SourceInitialized += (_, _) =>
         {
             var handle = new WindowInteropHelper(window).Handle;
-            const int extendedStyle = -20, transparent = 0x20, toolWindow = 0x80;
-            SetWindowLong(handle, extendedStyle, GetWindowLong(handle, extendedStyle) | transparent | toolWindow);
+            const int toolWindow = 0x80, noActivate = 0x08000000;
+            int extra = pet ? noActivate : Transparent;
+            SetWindowLong(handle, ExtendedStyle, GetWindowLong(handle, ExtendedStyle) | extra | toolWindow);
         };
+    }
+
+    private const int ExtendedStyle = -20, Transparent = 0x20;
+
+    internal static void SetPetInput(Window window, bool enabled)
+    {
+        if (PresentationSource.FromVisual(window) is not HwndSource source || source.IsDisposed) return;
+        int style = GetWindowLong(source.Handle, ExtendedStyle);
+        int next = enabled ? style & ~Transparent : style | Transparent;
+        if (next != style) SetWindowLong(source.Handle, ExtendedStyle, next);
     }
 
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hwnd, int index);

@@ -55,6 +55,9 @@ internal sealed class PetHead
         if (rat) y -= 3 * pose.Crouch + 3.5 * pose.Stretch;
         double angle = facing * ((rat ? .15 : .24) * sniff + .14 * pose.Stretch + .21 * groom +
             .018 * counter - pose.Jump * .12) + .18 * pose.Shake;
+        x += pose.Gaze * 2.4;
+        y -= pose.Attention * (rat ? 2.5 : 3.4) + pose.Joy * (2 + 1.3 * bob);
+        angle += pose.Gaze * (dog ? .23 : .12) - facing * pose.Joy * .12;
         var (s, c) = Math.SinCos(angle);
         // Keep the muzzle and whiskers clear of the taskbar at the lowest nod.
         double reach = rat ? 29 : width * .5;
@@ -70,9 +73,9 @@ internal sealed class PetHead
         leftEar.Place(-spread, earY + pose.Twitch * 2, earSize, earSize, -.06 - flop + sway);
         rightEar.Place(spread, earY, -earSize, earSize, .06 + .4 * flop + sway);
 
-        double gaze = facing * width * (rat ? .34 : .105);
+        double gaze = facing * width * (rat ? .34 : .105) + pose.Gaze * (rat ? 1 : 2);
         double gap = width * (rat ? .20 : .195);
-        double open = (1 - pose.Blink) * (1 - Math.Min(1, pose.Rest * 1.55)) * (1 - groom * .7);
+        double open = (1 - pose.Joy * (dog ? .48 : .95)) * (1 - pose.Blink) * (1 - Math.Min(1, pose.Rest * 1.55)) * (1 - groom * .7);
         double eyeW = rat ? 4.1 : dog ? 6.7 : 5.3;
         double eyeH = 1.5 + open * (rat ? 2.7 : dog ? 2.1 : 4);
         double eyeY = rat ? 1 : dog ? -1 : 1;
@@ -88,7 +91,7 @@ internal sealed class PetHead
         else
             muzzle.Place(noseX * .84, noseY + 3.2, dog ? 25 : 19, dog ? 15 : 12);
         double tongueLength = dog
-            ? (1 - pose.Rest) * (2 + 3.5 * pose.Run + Math.Sin(pose.Time * 7))
+            ? (1 - pose.Rest) * (2 + 3.5 * pose.Run + 3 * pose.Joy + Math.Sin(pose.Time * 7))
             : rat ? 0 : groom * (2 + 2 * Math.Sin(pose.Time * 12));
         tongue.Place(noseX * .84, noseY + 7 + tongueLength / 2, 4.5, tongueLength);
         nose.Place(noseX, noseY, rat ? 5 : dog ? 8.5 : 4.7, rat ? 4 : dog ? 6 : 3.6);

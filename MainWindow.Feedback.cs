@@ -21,6 +21,7 @@ public partial class MainWindow
 
     private void InitializeMenuFeedback()
     {
+        InitializeLamik();
         usageTimer.Tick += (_, _) => SampleUsage();
         IsVisibleChanged += (_, _) => UpdateMonitoring();
         StateChanged += (_, _) => UpdateMonitoring();
@@ -43,6 +44,7 @@ public partial class MainWindow
 
     private void UpdateMonitoring()
     {
+        UpdateLamik();
         if (allowExit || !IsVisible || WindowState == WindowState.Minimized)
         {
             usageTimer.Stop();
@@ -123,6 +125,7 @@ public partial class MainWindow
 
     private void ScheduleSave()
     {
+        if (loadingSettings || allowExit) return;
         saveTimer.Stop();
         saveTimer.Start();
     }

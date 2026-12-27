@@ -72,7 +72,7 @@
                 <DataTrigger.EnterActions>
                     <BeginStoryboard>
                         <Storyboard>
-                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.88" Duration="0:0:0.26">
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.88" Duration="0:0:0.16">
                                 <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
                             </DoubleAnimation>
                         </Storyboard>
@@ -81,14 +81,15 @@
                 <DataTrigger.ExitActions>
                     <BeginStoryboard>
                         <Storyboard>
-                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.21" FillBehavior="Stop"/>
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.14" FillBehavior="Stop"/>
                         </Storyboard>
                     </BeginStoryboard>
                 </DataTrigger.ExitActions>
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="PressFeedback" TargetType="Button">
+    <Style x:Key="PressFeedback" TargetType="ButtonBase">
+        <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
         <Setter Property="RenderTransform">
             <Setter.Value><TranslateTransform/></Setter.Value>
@@ -151,10 +152,9 @@
         <SolidColorBrush x:Key="SecondaryBrush" Color="#B1B1BD"/>
 
         <!-- Современные чекбоксы -->
-        <Style TargetType="CheckBox">
+        <Style TargetType="CheckBox" BasedOn="{StaticResource PressFeedback}">
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="True"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="VerticalContentAlignment" Value="Stretch"/>
@@ -203,6 +203,9 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="CheckBoxBorder" Property="BorderBrush" Value="{StaticResource AccentHoverBrush}"/>
                             </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="CheckBoxBorder" Property="BorderBrush" Value="{StaticResource ActionBrush}"/>
+                            </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45"/>
                             </Trigger>
@@ -214,6 +217,7 @@
 
         <!-- Выпадающий список -->
         <Style x:Key="ModernComboBoxItem" TargetType="ComboBoxItem">
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Padding" Value="12,9"/>
@@ -238,6 +242,7 @@
         </Style>
 
         <Style x:Key="ModernComboBox" TargetType="ComboBox">
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Setter Property="Background" Value="#202024"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
@@ -250,12 +255,12 @@
                     <ControlTemplate TargetType="ComboBox">
                         <Grid>
                             <Border x:Name="ComboBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9"/>
-                            <ToggleButton Background="Transparent" BorderThickness="0" Focusable="False"
+                            <ToggleButton Style="{StaticResource PressFeedback}" Background="Transparent" BorderThickness="0" Focusable="False"
                                           IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
                                         <Border Background="Transparent" Padding="0,0,10,0">
-                                            <TextBlock Text="⌄" Foreground="#B1B1BD" FontSize="14"
+                                            <TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource SecondaryBrush}" FontSize="11"
                                                        HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                         </Border>
                                     </ControlTemplate>
@@ -292,10 +297,9 @@
 
         <!-- Карточки -->
         <!-- Переключатель состояния эффекта -->
-        <Style x:Key="EffectToggleStyle" TargetType="ToggleButton">
+        <Style x:Key="EffectToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource PressFeedback}">
             <Setter Property="Width" Value="48"/>
             <Setter Property="Height" Value="28"/>
-            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
@@ -303,7 +307,7 @@
                             <VisualStateManager.VisualStateGroups>
                                 <VisualStateGroup x:Name="CheckStates">
                                     <VisualStateGroup.Transitions>
-                                        <VisualTransition GeneratedDuration="0:0:0.19">
+                                        <VisualTransition GeneratedDuration="0:0:0.15">
                                             <VisualTransition.GeneratedEasingFunction><CubicEase EasingMode="EaseOut"/></VisualTransition.GeneratedEasingFunction>
                                         </VisualTransition>
                                     </VisualStateGroup.Transitions>
@@ -359,7 +363,6 @@
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="Padding" Value="9,0"/>
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Cursor" Value="Hand"/>
 
             <Setter Property="Template">
                 <Setter.Value>
@@ -368,8 +371,8 @@
                             <Border x:Name="NavBorder" Background="{TemplateBinding Background}" CornerRadius="11"
                                     BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}"/>
                             <Border CornerRadius="11" Style="{StaticResource ButtonLight}"/>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,3,0">
-                                <TextBlock Text="{TemplateBinding CommandParameter}" FontFamily="Segoe MDL2 Assets"
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="7,0,6,0">
+                                <TextBlock x:Name="NavIcon" Text="{TemplateBinding CommandParameter}" FontFamily="Segoe MDL2 Assets" Width="16" TextAlignment="Center"
                                            FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <ContentPresenter VerticalAlignment="Center"/>
                             </StackPanel>
@@ -377,6 +380,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter Property="Foreground" Value="White"/>
+                                <Setter TargetName="NavIcon" Property="Foreground" Value="{StaticResource ActionBrush}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="NavBorder" Property="BorderBrush" Value="{StaticResource ActionBrush}"/>
@@ -393,7 +397,6 @@
             <Setter Property="Height" Value="40"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
 
             <Setter Property="Template">
                 <Setter.Value>
@@ -420,29 +423,24 @@
             <Setter Property="Foreground" Value="#B1B1BD"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontSize" Value="15"/>
-            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="TitleBorder" Background="{TemplateBinding Background}" CornerRadius="8" Margin="4">
+                        <Grid Background="Transparent">
+                            <Border x:Name="TitleBorder" Style="{StaticResource ButtonLight}" CornerRadius="9" Margin="4,6"/>
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TitleBorder" Property="Background" Value="#39364B"/>
                                 <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource ActionBrush}"/>
                             </Trigger>
                             <Trigger Property="Tag" Value="Close">
-                                <Setter TargetName="TitleBorder" Property="Background" Value="Transparent"/>
+                                <Setter TargetName="TitleBorder" Property="Background" Value="#A83850"/>
+                                <Setter TargetName="TitleBorder" Property="BorderBrush" Value="#F8929F"/>
                             </Trigger>
-                            <MultiTrigger>
-                                <MultiTrigger.Conditions>
-                                    <Condition Property="Tag" Value="Close"/>
-                                    <Condition Property="IsMouseOver" Value="True"/>
-                                </MultiTrigger.Conditions>
-                                <Setter TargetName="TitleBorder" Property="Background" Value="#DC2626"/>
-                                <Setter Property="Foreground" Value="White"/>
-                            </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -450,13 +448,35 @@
         </Style>
 
         <!-- Кнопка выбора эффекта -->
+        <Style x:Key="BackButton" TargetType="Button" BasedOn="{StaticResource PressFeedback}">
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="ToolTip" Value="Назад"/>
+            <Setter Property="AutomationProperties.Name" Value="Назад"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Image x:Name="Arrow" Width="23" Height="23" Opacity="0.88"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   Source="/Wseasons;component/Assets/BackArrow.png"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Arrow" Property="Opacity" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="EffectCardButton" TargetType="Button" BasedOn="{StaticResource PressFeedback}">
             <Setter Property="Background" Value="{StaticResource CardBrush}"/>
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="13,10"/>
-            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Template" Value="{StaticResource SoftButton}"/>
         </Style>
@@ -468,20 +488,19 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="6,6"/>
             <Setter Property="FontSize" Value="11"/>
-            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template" Value="{StaticResource SoftButton}"/>
         </Style>
 
 
         <!-- iOS-like slider for intensity and speed -->
         <Style x:Key="IOSSlider" TargetType="Slider">
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Height" Value="24"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
-                        <Grid Height="30">
+                        <Grid Background="Transparent">
                             <Track x:Name="PART_Track" IsDirectionReversed="False" VerticalAlignment="Center">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="Slider.DecreaseLarge" IsTabStop="False">
@@ -551,8 +570,8 @@
                                         <ControlTemplate TargetType="Thumb">
                                             <Border Width="5" x:Name="ThumbBorder" Background="#404046" CornerRadius="4" Margin="1"/>
                                             <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ThumbBorder" Property="Background" Value="#7184A5"/></Trigger>
-                                                <Trigger Property="IsDragging" Value="True"><Setter TargetName="ThumbBorder" Property="Background" Value="#8B9DC0"/></Trigger>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ThumbBorder" Property="Background" Value="#9587D1"/></Trigger>
+                                                <Trigger Property="IsDragging" Value="True"><Setter TargetName="ThumbBorder" Property="Background" Value="{StaticResource NavSelectedOutline}"/></Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
                                     </Thumb.Template>
@@ -567,7 +586,7 @@
     <Style x:Key="PetPortrait" TargetType="Canvas">
         <Setter Property="Width" Value="40"/>
         <Setter Property="Height" Value="40"/>
-        <Setter Property="Margin" Value="0,0,14,0"/>
+        <Setter Property="Margin" Value="0,0,10,0"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="IsHitTestVisible" Value="False"/>
         <Setter Property="SnapsToDevicePixels" Value="False"/>
@@ -594,5 +613,76 @@
         <GradientStop Offset="0" Color="#9FB7FF"/>
         <GradientStop Offset="1" Color="#90F6D6"/>
     </LinearGradientBrush>
+
+    <Style x:Key="EmptyGroup" TargetType="TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,6,0,16"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="{StaticResource SecondaryBrush}"/>
+    </Style>
+    <Style x:Key="ForwardArrow" TargetType="Path">
+        <Setter Property="DockPanel.Dock" Value="Right"/>
+        <Setter Property="Data" Value="M0,0 L4,4 0,8"/>
+        <Setter Property="Stroke" Value="{StaticResource SecondaryBrush}"/>
+        <Setter Property="StrokeThickness" Value="1.5"/>
+        <Setter Property="StrokeLineJoin" Value="Round"/>
+        <Setter Property="StrokeStartLineCap" Value="Round"/>
+        <Setter Property="StrokeEndLineCap" Value="Round"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="8,0,3,0"/>
+    </Style>
+    <Style x:Key="ProfileGroup" TargetType="Expander">
+        <Setter Property="Margin" Value="0,0,0,8"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <Border Style="{StaticResource CardStyle}" Padding="0">
+                        <StackPanel>
+                            <ToggleButton x:Name="HeaderButton" Style="{StaticResource PressFeedback}"
+                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                          Content="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}"
+                                          AutomationProperties.Name="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Grid Background="Transparent">
+                                            <Border CornerRadius="14" Style="{StaticResource ButtonLight}"/>
+                                            <Border x:Name="Hit" Padding="12,11" CornerRadius="14">
+                                                <DockPanel>
+                                                    <Path x:Name="Chevron" DockPanel.Dock="Right" Data="M0,0 L5,5 10,0"
+                                                          StrokeThickness="1.6" StrokeLineJoin="Round" StrokeEndLineCap="Round"
+                                                          StrokeStartLineCap="Round" Stroke="{TemplateBinding Foreground}"
+                                                          VerticalAlignment="Center" Margin="12,0,3,0" RenderTransformOrigin=".5,.5">
+                                                        <Path.RenderTransform><ScaleTransform/></Path.RenderTransform>
+                                                    </Path>
+                                                    <ContentPresenter VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Border>
+                                        </Grid>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter TargetName="Hit" Property="Background" Value="#16FFFFFF"/>
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Chevron" Property="RenderTransform">
+                                                    <Setter.Value><ScaleTransform ScaleY="-1"/></Setter.Value>
+                                                </Setter>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="Rows" Margin="8,0,8,2" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="Rows" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
 </ResourceDictionary>

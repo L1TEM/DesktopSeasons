@@ -9,7 +9,10 @@ public partial class PixelCatWindow : Window
     private const double CatWidth = 160 * CatScale;
     private const double CatHeight = 130 * CatScale;
     private readonly PetMotion motion = new(PetSpecies.Cat, CatWidth, CatHeight);
+    private readonly PetInteraction interaction;
     private bool paused;
+
+    public bool InteractionEnabled { get => interaction.Enabled; set => interaction.Enabled = value; }
 
     public bool LowResourceMode
     {
@@ -20,6 +23,7 @@ public partial class PixelCatWindow : Window
     public void SetPaused(bool value)
     {
         paused = value;
+        interaction.SetPaused(value);
         motion.SetPaused(value);
     }
 
@@ -28,6 +32,8 @@ public partial class PixelCatWindow : Window
         InitializeComponent();
         OverlayWindow.Configure(this, pet: true);
         CatCanvas.Children.Add(motion.Visual);
+        interaction = new PetInteraction(this, CatCanvas, CatWidth);
+        motion.Interaction = interaction;
 
         Loaded += (_, _) =>
         {

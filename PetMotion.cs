@@ -18,12 +18,13 @@ internal sealed class PetMotion
     private double nextBlink = Random.Shared.NextDouble() * 2 + 1;
     private double nextTwitch = Random.Shared.NextDouble() * 3 + .8;
     private bool right = true;
-    private TimeSpan? lastRender;
+    private AnimationClock clock;
     private Window? host;
-    private double floorY, frameRemainder, timeSincePose;
+    private double floorY;
     private bool rendering;
 
     internal bool LowResourceMode { get; set; }
+    internal PetInteraction? Interaction { get; set; }
     internal FrameworkElement Visual => model;
 
     internal PetMotion(PetSpecies species, double width, double height)
@@ -44,6 +45,7 @@ internal sealed class PetMotion
         host = window;
         floorY = floor;
         Place(startX, floor);
+        Interaction?.Track(startX);
         SetPaused(paused);
     }
 
@@ -57,9 +59,7 @@ internal sealed class PetMotion
             CompositionTarget.Rendering -= RenderFrame;
             return;
         }
-        lastRender = null;
-        timeSincePose = 0;
-        frameRemainder = 0;
+        clock = default;
         CompositionTarget.Rendering += RenderFrame;
     }
 
@@ -72,22 +72,8 @@ internal sealed class PetMotion
     private void RenderFrame(object? sender, EventArgs e)
     {
         if (host == null || !rendering || e is not RenderingEventArgs frame) return;
-        TimeSpan now = frame.RenderingTime;
-        TimeSpan previous = lastRender ?? now;
-        lastRender = now;
-        if (now <= previous) return;
-
-        // Advance on presentation timestamps. A new subscription after a pause
-        // starts its own clock instead of consuming the time spent paused.
-        double delta = (now - previous).TotalSeconds;
-        timeSincePose += delta;
-        frameRemainder += delta;
-        double interval = 1.0 / (LowResourceMode ? 30 : 60);
-        if (frameRemainder < interval - .001) return;
-        double dt = Math.Min(timeSincePose, .05);
-        frameRemainder = Math.Clamp(frameRemainder - interval, -.0009, interval * .5);
-        timeSincePose = 0;
-        Advance(dt, host.Width, floorY);
+        double dt = clock.Step(frame.RenderingTime, LowResourceMode ? 30 : 60);
+        if (dt > 0) Advance(dt, host.Width, floorY);
     }
 
     private void Place(double startX, double floor)
@@ -105,7 +91,14 @@ internal sealed class PetMotion
 
     private void Advance(double dt, double availableWidth, double floor)
     {
-        elapsed += dt;
+        var input = Interaction;
+        double margin = Math.Min(Math.Max(0, (availableWidth - model.Width) * .5),
+            species == PetSpecies.Rat ? 25 : 14);
+        input?.Advance(dt, ref x, margin);
+        bool held = input?.Held == true;
+        double joy = input?.Joy ?? 0;
+        double attention = input?.Attention ?? 0;
+        if (!held) elapsed += dt;
         time += dt;
         double p = Math.Min(1, elapsed / duration);
         double envelope = Ramp(p * 4) * Ramp((1 - p) * 4);
@@ -117,9 +110,6 @@ internal sealed class PetMotion
             turn = Math.Sin(Math.PI * p);
         }
 
-        // Keep enough room for the long rat tail even when it turns around.
-        double margin = Math.Min(Math.Max(0, (availableWidth - model.Width) * .5),
-            species == PetSpecies.Rat ? 25 : 14);
         double maxX = Math.Max(margin, availableWidth - model.Width - margin);
         double room = right ? maxX - x : x - margin;
         double target = action switch
@@ -130,6 +120,8 @@ internal sealed class PetMotion
             Action.Sniff when species == PetSpecies.Rat => walk * .18,
             _ => 0
         };
+        if (held) speed = target = 0;
+        else target *= (1 - joy) * (1 - .93 * attention);
         double braking = Math.Max(6, target * .23);
         target *= Math.Sqrt(Math.Clamp(room / braking, 0, 1));
         double oldSpeed = speed;
@@ -152,10 +144,12 @@ internal sealed class PetMotion
             crouch = Ramp(p / .12) * Ramp((.2 - p) / .08)
                 + Ramp((p - .8) / .08) * Ramp((1 - p) / .12);
         }
+        tuck = Math.Max(tuck, (input?.Tuck ?? 0) * .8);
+        crouch = Math.Max(crouch, (input?.Landing ?? 0) * .86);
         double groom = action == Action.Groom ? envelope * (.84 + .16 * Math.Sin(elapsed * 12)) : 0;
         double shake = action == Action.Shake ? envelope * Math.Sin(elapsed * 22) : 0;
         double tailRate = species switch { PetSpecies.Dog => 6.1, PetSpecies.Cat => 2.2, _ => 3.9 };
-        tailPhase = (tailPhase + dt * (tailRate + speed * .038 + Math.Abs(shake) * 3)) % Math.Tau;
+        tailPhase = (tailPhase + dt * (tailRate + joy * (species == PetSpecies.Dog ? 9 : 3) + speed * .038 + Math.Abs(shake) * 3)) % Math.Tau;
 
         if (time > nextBlink + .16) nextBlink = time + Random.Shared.NextDouble() * 3.1 + 1.7;
         if (time > nextTwitch + .32) nextTwitch = time + Random.Shared.NextDouble() * 4.2 + 1;
@@ -165,11 +159,15 @@ internal sealed class PetMotion
         var pose = new PetPose(time, facing, stride, length, gait * (1 - tuck), running, x - oldX,
             tailPhase, jump, tuck, crouch, rest,
             action == Action.Stretch ? envelope : 0, action == Action.Sniff ? envelope : 0,
-            groom, shake, blink, twitch, turn, right ? 1 : -1);
+            groom, shake, blink, twitch + joy * .35 * Math.Sin(time * 10), turn, right ? 1 : -1,
+            attention, input?.Gaze ?? 0, joy);
         model.Update(pose);
-        position.X = x;
-        position.Y = floor - jump * (species == PetSpecies.Cat ? 28 : 15);
+        input?.Track(x);
+        double y = floor - jump * (species == PetSpecies.Cat ? 28 : 15);
+        if (position.X != x) position.X = x;
+        if (position.Y != y) position.Y = y;
 
+        if (held) return;
         room = right ? maxX - x : x - margin;
         if (action == Action.Turn)
         {

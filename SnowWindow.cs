@@ -1,11 +1,17 @@
+using System.Windows.Media.Imaging;
 using System.Windows.Media;
 
 namespace DesktopSeasons;
 
 public sealed class SnowWindow : WeatherWindow
 {
-    private static readonly Lazy<DrawingImage> Normal = new(() => WeatherArtwork.Snowflake(false));
-    private static readonly Lazy<DrawingImage> Detailed = new(() => WeatherArtwork.Snowflake(true));
+    private static readonly Lazy<ImageSource> Normal = new(() => WeatherArtwork.Snowflake(false));
+    private static readonly Lazy<ImageSource> Detailed = new(() => WeatherArtwork.Snowflake(true));
+
+    internal override WeatherKind Kind => WeatherKind.Snow;
+    internal override BitmapSource[] Sprites(int style) => style == 0
+        ? [WeatherRenderer.Dot(System.Windows.Media.Brushes.White)]
+        : [(BitmapSource)(style == 2 ? Detailed : Normal).Value];
 
     public int SnowStyle { get => WeatherStyle; set => WeatherStyle = value; }
 

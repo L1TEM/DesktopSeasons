@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Brush = System.Windows.Media.Brush;
 using Color = System.Windows.Media.Color;
 using Pen = System.Windows.Media.Pen;
@@ -10,7 +11,7 @@ namespace DesktopSeasons;
 
 internal static class WeatherArtwork
 {
-    internal static DrawingImage Leaf(Color color, bool detailed) => Draw(24, 28, dc =>
+    internal static BitmapSource Leaf(Color color, bool detailed) => Draw(24, 28, dc =>
     {
         const string oval = "M12,23 C3,20 2,12 7,7 Q10,4 17,2 C21,8 22,14 17,19 Q15,22 12,23 Z";
         const string maple = "M12,23 L5,20 6,17 2,12 7,12 6,7 10,10 12,2 15,9 19,5 18,11 23,10 21,14 18,17 19,19 Z";
@@ -25,7 +26,7 @@ internal static class WeatherArtwork
                 Geometry.Parse("M7,13 L10,15 M16,14 L18,12 M8,19 L11,20"));
     });
 
-    internal static DrawingImage Petal(Color color, bool detailed) => Draw(24, 22, dc =>
+    internal static BitmapSource Petal(Color color, bool detailed) => Draw(24, 22, dc =>
     {
         const string rim = "M17,19 C11,22 3,18 2,12 C1,7 5,3 10,4 Q12,4 13,7 Q14,4 18,5 C25,7 24,16 17,19 Z";
         dc.DrawGeometry(Gradient(Lighten(color, .54), color, Shade(color, .84)),
@@ -41,7 +42,7 @@ internal static class WeatherArtwork
         }
     });
 
-    internal static DrawingImage Snowflake(bool detailed) => Draw(32, 32, dc =>
+    internal static BitmapSource Snowflake(bool detailed) => Draw(32, 32, dc =>
     {
         var core = new Pen(Solid(Color.FromRgb(224, 243, 255)), detailed ? 1.05 : 1.35)
         {
@@ -63,7 +64,7 @@ internal static class WeatherArtwork
                 Geometry.Parse("M16,12 L19.5,14 L19.5,18 L16,20 L12.5,18 L12.5,14 Z"));
     });
 
-    internal static DrawingImage Raindrop(bool detailed) => Draw(8, 36, dc =>
+    internal static BitmapSource Raindrop(bool detailed) => Draw(8, 36, dc =>
     {
         var body = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
         body.GradientStops.Add(new GradientStop(Color.FromArgb(12, 144, 183, 219), 0));
@@ -78,7 +79,7 @@ internal static class WeatherArtwork
                 Geometry.Parse("M3.3,28 Q3,31 3.7,33"));
     });
 
-    internal static DrawingImage RaindropSplash { get; } = Draw(24, 10, dc =>
+    internal static BitmapSource RaindropSplash { get; } = Draw(24, 10, dc =>
     {
         var pen = new Pen(Solid(Color.FromArgb(188, 184, 219, 250)), .9)
         {
@@ -89,15 +90,15 @@ internal static class WeatherArtwork
         dc.DrawGeometry(null, pen, Geometry.Parse("M7,7 Q6,4 3,3 M17,7 Q18,4 21,3 M12,6 L12,2"));
     });
 
-    private static DrawingImage Draw(double width, double height, Action<DrawingContext> paint)
+    // Rasterize each shared design once. Extra resolution keeps the veins,
+    // snowflake tips and fine outlines smooth during scaling and rotation.
+    private static BitmapSource Draw(int width, int height, Action<DrawingContext> paint)
     {
-        var drawing = new DrawingGroup();
-        using (var context = drawing.Open())
-        {
-            context.DrawRectangle(System.Windows.Media.Brushes.Transparent, null, new Rect(0, 0, width, height));
-            paint(context);
-        }
-        var image = new DrawingImage(drawing);
+        const int scale = 3;
+        var drawing = new DrawingVisual();
+        using (var context = drawing.RenderOpen()) paint(context);
+        var image = new RenderTargetBitmap(width * scale, height * scale, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        image.Render(drawing);
         image.Freeze();
         return image;
     }

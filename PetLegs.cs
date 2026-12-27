@@ -114,14 +114,17 @@ internal sealed class PetLeg
             hock += (heel - hock + new Vector(-facing * 3, 3)) * wash;
         }
         double muscle = thick * (front ? 1 : 1.34);
-        upper.Link(root, joint, muscle + 1.4, thick * .58);
-        lower.Link(joint, hock, thick + 1, thick * .59);
-        wrist.Link(hock, heel, thick * .85 + 1, thick * .58);
-        thigh.Link(root, joint, muscle - .9, thick * .82);
+        var upperBone = new Segment(root, joint);
+        var lowerBone = new Segment(joint, hock);
+        var pawBone = new Segment(hock, heel);
+        upper.Link(upperBone, muscle + 1.4, thick * .58);
+        lower.Link(lowerBone, thick + 1, thick * .59);
+        wrist.Link(pawBone, thick * .85 + 1, thick * .58);
+        thigh.Link(upperBone, muscle - .9, thick * .82);
         elbow.Place(joint.X, joint.Y, thick * .9, thick * .96);
-        shin.Link(joint, hock, thick - 1.1, thick * .32);
+        shin.Link(lowerBone, thick - 1.1, thick * .32);
         haunch?.Place(root.X, root.Y + 1, muscle * 1.38, muscle * 1.21);
-        ankle.Link(hock, heel, thick * .66, thick * .45);
+        ankle.Link(pawBone, thick * .66, thick * .45);
         paw.Place(footX, footY, footWidth, footHeight, footAngle);
     }
 }
@@ -157,27 +160,29 @@ internal sealed class PetTail
         double phase = pose.TailPhase;
         Point start = new(hip.X - facing * 7, hip.Y - 1);
         Point prev = start;
+        double edge = species == PetSpecies.Rat ? .9 : 2.5;
+        double curl = species == PetSpecies.Cat ? .24 * Math.Sin(phase * .46) : 0;
         for (int i = 0; i < fill.Length; i++)
         {
             double t = (i + 1.0) / fill.Length;
-            double wave = Math.Sin(phase - 2.6 * t);
             double width;
             Point next;
             switch (species)
             {
                 case PetSpecies.Cat:
                     // The curl propagates from the base to the tip.
-                    double angle = .18 + 1.56 * t + .68 * wave - pose.Rest * 1.12 -
-                                   pose.Jump * .86 + .24 * Math.Sin(phase * .46) * t;
+                    double angle = .18 + 1.56 * t + .68 * Math.Sin(phase - 2.6 * t) - pose.Rest * 1.12 -
+                                   pose.Jump * .86 + curl * t;
                     width = 8.7 - 2.1 * t;
-                    next = new Point(prev.X - facing * 3.85 * Math.Cos(angle),
-                        Math.Min(-6, prev.Y - 3.85 * Math.Sin(angle)));
+                    var (s, c) = Math.SinCos(angle);
+                    next = new Point(prev.X - facing * 3.85 * c, Math.Min(-6, prev.Y - 3.85 * s));
                     break;
                 case PetSpecies.Dog:
-                    double wag = (.56 + .18 * pose.Gait) * wave;
+                    double wag = (.56 + .18 * pose.Gait) * Math.Sin(phase - 2.6 * t);
                     double pitch = .42 + t * 1.18 + wag - pose.Rest * .75;
                     width = 7.4 + 4.5 * Math.Sin(t * Math.PI) - 2.6 * t;
-                    next = new Point(prev.X - facing * 3.4 * Math.Cos(pitch), prev.Y - 3.4 * Math.Sin(pitch));
+                    var (sinPitch, cosPitch) = Math.SinCos(pitch);
+                    next = new Point(prev.X - facing * 3.4 * cosPitch, prev.Y - 3.4 * sinPitch);
                     break;
                 default:
                     // Heavy base and a trailing tip that skims the floor.
@@ -191,9 +196,9 @@ internal sealed class PetTail
                         start.Y + (ground - start.Y) * settle + 2.3 * curve - pose.Turn * t * 10);
                     break;
             }
-            double edge = species == PetSpecies.Rat ? .9 : 2.5;
-            outline[i].Link(prev, next, width + edge, width * .6 + edge);
-            fill[i].Link(prev, next, width, width * .62);
+            var segment = new Segment(prev, next);
+            outline[i].Link(segment, width + edge, width * .6 + edge);
+            fill[i].Link(segment, width, width * .62);
             prev = next;
         }
     }

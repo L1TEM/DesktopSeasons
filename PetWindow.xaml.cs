@@ -23,11 +23,17 @@ public partial class PetWindow : Window
     private readonly ScaleTransform flip = new(1, 1);
     private readonly TransformGroup transforms = new();
     private double x = 80, floorY, jumpHeight, jumpSpeed;
-    private int ticks, duration = 100;
+    private double ticks;
+    private long lastTick;
+    private int duration = 100;
+    private readonly PetInteraction interaction;
     private bool right = true, paused, lowResourceMode;
     private enum AnimationState { Walk, Pause, Hop, Shake, Sit, Groom, Lie }
     private AnimationState state = AnimationState.Walk;
     private const int Pixel = 5;
+
+    public bool InteractionEnabled { get => interaction.Enabled; set => interaction.Enabled = value; }
+
 
     public bool LowResourceMode
     {
@@ -39,13 +45,13 @@ public partial class PetWindow : Window
             else timer.Interval = TimeSpan.FromMilliseconds(value ? 60 : 35);
         }
     }
-
     public void SetPaused(bool value)
     {
         paused = value;
+        interaction.SetPaused(value);
         if (motion != null) motion.SetPaused(value);
         else if (paused) timer.Stop();
-        else if (IsLoaded && !timer.IsEnabled) timer.Start();
+        else if (IsLoaded && !timer.IsEnabled) StartBirdClock();
     }
 
     public PetWindow(PetKind petKind)
@@ -69,6 +75,8 @@ public partial class PetWindow : Window
                 : new PetMotion(PetSpecies.Rat, 150, 62);
             PetCanvas.Children.Add(motion.Visual);
         }
+        interaction = new PetInteraction(this, PetCanvas, motion?.Visual.Width ?? BirdWidth);
+        if (motion != null) motion.Interaction = interaction;
         Loaded += (_, _) =>
         {
             floorY = SystemParameters.WorkArea.Bottom - Top - (motion?.Visual.Height ?? BirdHeight - 4);
@@ -80,7 +88,7 @@ public partial class PetWindow : Window
             }
             Render();
             timer.Tick += Tick;
-            if (!paused) timer.Start();
+            if (!paused) StartBirdClock();
         };
         Closed += (_, _) => { motion?.Stop(); timer.Stop(); };
     }
@@ -102,24 +110,40 @@ public partial class PetWindow : Window
         return bird;
     }
 
+    private void StartBirdClock()
+    {
+        lastTick = System.Diagnostics.Stopwatch.GetTimestamp();
+        timer.Start();
+    }
+
     private void Tick(object? sender, EventArgs e)
     {
         if (paused) return;
-        ticks++;
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        double dt = Math.Min(.08, System.Diagnostics.Stopwatch.GetElapsedTime(lastTick, now).TotalSeconds);
+        lastTick = now;
+        interaction.Advance(dt, ref x, 8);
+        if (interaction.Held)
+        {
+            Render();
+            return;
+        }
+        // Animation durations are expressed in the original 35 ms steps.
+        double step = dt / .035;
+        ticks = Math.Min(duration, ticks + step);
         switch (state)
         {
             case AnimationState.Walk:
-                x += right ? 1.65 : -1.65;
+                x += step * (right ? 1.65 : -1.65) * (1 - .9 * interaction.Attention) * (1 - interaction.Joy);
                 if (x >= Width - BirdWidth - 8) { x = Width - BirdWidth - 8; right = false; }
                 if (x <= 8) { x = 8; right = true; }
                 break;
             case AnimationState.Hop:
-                x += jumpSpeed; jumpHeight = Math.Sin(Math.PI * ticks / duration) * 38;
+                x += jumpSpeed * step; jumpHeight = Math.Sin(Math.PI * ticks / duration) * 38;
                 if (x < 8) { x = 8; jumpSpeed = Math.Abs(jumpSpeed); right = true; }
                 if (x > Width - BirdWidth - 8) { x = Width - BirdWidth - 8; jumpSpeed = -Math.Abs(jumpSpeed); right = false; }
                 if (ticks >= duration) { jumpHeight = 0; NextState(); }
                 break;
-            case AnimationState.Shake: rotate.Angle = Math.Sin(ticks * 2.2) * 5; break;
 
         }
         if (state != AnimationState.Hop && ticks >= duration) NextState();
@@ -128,7 +152,7 @@ public partial class PetWindow : Window
 
     private void NextState()
     {
-        ticks = 0; rotate.Angle = 0; move.Y = 0;
+        ticks = 0;
         int n = random.Next(100);
         if (n < 38) { state = AnimationState.Walk; duration = random.Next(65, 160); }
         else if (n < 52) { state = AnimationState.Pause; duration = random.Next(45, 115); }
@@ -141,13 +165,19 @@ public partial class PetWindow : Window
 
     private void Render()
     {
-        move.X = x;
-        flip.ScaleX = right ? 1 : -1;
-        move.Y = floorY - jumpHeight + (state switch
+        interaction.Track(x);
+        double angle = (state == AnimationState.Shake ? Math.Sin(ticks * 2.2) * 5 : 0)
+            + (right ? 1 : -1) * interaction.Gaze * 8 + Math.Sin(ticks * .62) * interaction.Joy * 6;
+        double direction = right ? 1 : -1;
+        double y = floorY - jumpHeight + interaction.Landing * 4 - interaction.Joy * 4 + (state switch
         {
             AnimationState.Walk => Math.Sin(ticks / 3.2) * 2.5,
             AnimationState.Groom => Math.Sin(ticks / 2.7) * 1.5,
             _ => 0
         });
+        if (rotate.Angle != angle) rotate.Angle = angle;
+        if (move.X != x) move.X = x;
+        if (flip.ScaleX != direction) flip.ScaleX = direction;
+        if (move.Y != y) move.Y = y;
     }
 }

@@ -8,11 +8,13 @@ namespace DesktopSeasons;
 internal readonly record struct PetPose(
     double Time, double Facing, double Phase, double Stride, double Gait, double Run, double Travel,
     double TailPhase, double Jump, double Tuck, double Crouch, double Rest, double Stretch,
-    double Sniff, double Groom, double Shake, double Blink, double Twitch, double Turn, double TurnFrom);
+    double Sniff, double Groom, double Shake, double Blink, double Twitch, double Turn, double TurnFrom,
+    double Attention = 0, double Gaze = 0, double Joy = 0);
 
 // A Joint instances a shared, immutable drawing in the retained WPF scene.
 internal sealed class Joint
 {
+    private Matrix last = Matrix.Identity;
     private readonly MatrixTransform transform = new();
 
     internal Joint(DrawingGroup parent, Drawing drawing)
@@ -22,20 +24,42 @@ internal sealed class Joint
         parent.Children.Add(group);
     }
 
+    private void SetMatrix(Matrix value)
+    {
+        // Avoid boxing and invalidating the visual when a part holds its pose.
+        if (last == value) return;
+        transform.Matrix = last = value;
+    }
+
     internal void Place(double x, double y, double width, double height, double angle = 0)
     {
         var (s, c) = angle == 0 ? (0d, 1d) : Math.SinCos(angle);
-        transform.Matrix = new Matrix(width * c, width * s, -height * s, height * c, x, y);
+        SetMatrix(new Matrix(width * c, width * s, -height * s, height * c, x, y));
     }
 
     internal void Link(Point a, Point b, double thickness, double overlap)
+        => Link(new Segment(a, b), thickness, overlap);
+
+    internal void Link(in Segment bone, double thickness, double overlap)
     {
-        Vector line = b - a;
-        double length = line.Length;
-        var axis = length > .001 ? line / length : new Vector(1, 0);
-        Vector span = line + overlap * axis;
-        transform.Matrix = new Matrix(span.X, span.Y, -axis.Y * thickness, axis.X * thickness,
-            (a.X + b.X) * .5, (a.Y + b.Y) * .5);
+        Vector span = bone.Line + overlap * bone.Axis;
+        SetMatrix(new Matrix(span.X, span.Y, -bone.Axis.Y * thickness, bone.Axis.X * thickness,
+            bone.Center.X, bone.Center.Y));
+    }
+}
+
+// Outline and fill share the same endpoints and unit direction.
+internal readonly struct Segment
+{
+    internal readonly Vector Line, Axis;
+    internal readonly Point Center;
+
+    internal Segment(Point a, Point b)
+    {
+        Line = b - a;
+        double length = Line.Length;
+        Axis = length > .001 ? Line / length : new Vector(1, 0);
+        Center = new Point((a.X + b.X) * .5, (a.Y + b.Y) * .5);
     }
 }
 
@@ -54,7 +78,6 @@ internal sealed class PetModel : FrameworkElement
         this.species = species;
         Width = width;
         Height = height;
-        IsHitTestVisible = false;
         UseLayoutRounding = false;
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.Linear);
         scene.Transform = new TranslateTransform(width / 2, height);

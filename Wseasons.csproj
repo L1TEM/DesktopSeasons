@@ -4,9 +4,9 @@
     <AssemblyName>Wseasons</AssemblyName>
     <Product>Wseasons</Product>
     <TargetFramework>net8.0-windows</TargetFramework>
-    <Version>1.4.0-beta</Version>
-    <AssemblyVersion>1.4.0.0</AssemblyVersion>
-    <FileVersion>1.4.0.0</FileVersion>
+    <Version>1.5.0-beta</Version>
+    <AssemblyVersion>1.5.0.0</AssemblyVersion>
+    <FileVersion>1.5.0.0</FileVersion>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
@@ -16,11 +16,25 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="tests\**\*.cs" />
+    <InternalsVisibleTo Include="WeatherChecks" />
     <Resource Include="Assets\DesktopSeasons.ico" />
     <Resource Include="Assets\AppIcon.png" />
+    <Resource Include="Assets\BackArrow.png" />
     <Resource Include="Assets\Paw.cur" />
     <Resource Include="Assets\PawPreview.png" />
     <Resource Include="Assets\Fonts\Inter-*.ttf" />
     <None Update="Assets\Fonts\Inter-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <PropertyGroup>
+    <WeatherGpuDir>$(MSBuildProjectDirectory)\obj\Graphics\$(Configuration)</WeatherGpuDir>
+    <BuildWeatherGpu Condition="'$(BuildWeatherGpu)' == '' and '$(OS)' == 'Windows_NT' and ('$(RuntimeIdentifier)' == '' or '$(RuntimeIdentifier)' == 'win-x64') and Exists('$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe')">true</BuildWeatherGpu>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BuildWeatherGpu)' == 'true'">
+    <Content Include="$(WeatherGpuDir)\Wseasons.Graphics.dll" Link="Wseasons.Graphics.dll"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+  </ItemGroup>
+  <Target Name="BuildGraphics" BeforeTargets="PrepareForBuild" Condition="'$(BuildWeatherGpu)' == 'true' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="Gpu\Weather.cpp;Gpu\Weather.hlsl;Gpu\build.cmd" Outputs="$(WeatherGpuDir)\Wseasons.Graphics.dll">
+    <Exec Command="call &quot;$(MSBuildProjectDirectory)\Gpu\build.cmd&quot; &quot;$(WeatherGpuDir)&quot;"/>
+  </Target>
 </Project>

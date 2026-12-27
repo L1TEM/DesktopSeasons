@@ -4,3 +4,4 @@ obj/
 *.user
 *.suo
 *.tmp
+/Wseasons-*-win-x64.zip

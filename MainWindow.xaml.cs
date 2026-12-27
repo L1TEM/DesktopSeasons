@@ -66,7 +66,12 @@ public partial class MainWindow : Window
         IntensitySlider.Value = settings.Intensity;
         SpeedSlider.Value = settings.Speed;
 
+        InitGameBindings();
+        ApplyAltTab(settings.BlockAltTab);
+        InteractionToggle.IsChecked = settings.PetInteraction;
+        UpdateInteractionHint();
         LowResourceCheckBox.IsChecked = settings.LowResourceMode;
+        UpdateStyleChoiceVisuals();
         PauseInFullscreenCheckBox.IsChecked = settings.PauseInFullscreen;
         CursorChoice.SelectedIndex = settings.PawCursor ? 1 : 0;
         if (!ApplyCursorPreference())
@@ -84,7 +89,6 @@ public partial class MainWindow : Window
         LowResourceCheckBox.Unchecked += PerformanceSetting_Changed;
         PauseInFullscreenCheckBox.Checked += PerformanceSetting_Changed;
         PauseInFullscreenCheckBox.Unchecked += PerformanceSetting_Changed;
-        UpdateStyleChoiceVisuals();
 
         InitializeTray();
         Loaded += RestoreEffectsOnStartup;
@@ -264,24 +268,117 @@ public partial class MainWindow : Window
 
     // НАВИГАЦИЯ
 
+    private readonly AltTabBlocker altTabBlocker = new();
+
+    private void ApplyAltTab(bool enabled)
+    {
+        bool applied = altTabBlocker.SetEnabled(enabled);
+        AltTabToggle.IsChecked = settings.BlockAltTab = altTabBlocker.Enabled;
+        if (!applied) NotifyMenu("Не удалось заблокировать Alt+Tab");
+        else if (!loadingSettings) NotifyMenu(enabled ? "Alt+Tab заблокирован" : "Alt+Tab разблокирован");
+    }
+
+    private void AltTabToggle_Click(object sender, RoutedEventArgs e)
+    {
+        ApplyAltTab(AltTabToggle.IsChecked == true);
+        SaveSettings();
+    }
+
+    private void WinterScene_Click(object sender, MouseButtonEventArgs e) =>
+        MountainStars.Play();
+
+    private void InfoIcon_Click(object sender, MouseButtonEventArgs e) =>
+        FestiveLayer.Play(HolidayEffect.Sparkles, InfoIcon);
+
+    private void ReplayGreeting_Click(object sender, MouseButtonEventArgs e) => ShowGreeting();
+
+    internal void ShowGreeting()
+    {
+        if (GreetingHost.Content != null) return;
+        HideThought();
+        FestiveLayer.Stop();
+        var greeting = new HolidayGreeting();
+        MenuPages.IsEnabled = false;
+        GreetingHost.Content = greeting;
+        GreetingHost.Visibility = Visibility.Visible;
+        greeting.ContinueButton.Click += (_, _) => greeting.PlayFarewell(FestiveLayer, Dismiss);
+        greeting.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape) return;
+            e.Handled = true;
+            FestiveLayer.Stop();
+            Dismiss();
+        };
+        greeting.ContinueButton.Focus();
+
+        void Dismiss()
+        {
+            if (GreetingHost.Content != greeting) return;
+            GreetingHost.Visibility = Visibility.Collapsed;
+            GreetingHost.Content = null;
+            MenuPages.IsEnabled = true;
+            ((UIElement)NavigationItems.Children[0]).Focus();
+        }
+    }
+
+    private void ShowBindingWarning(object sender, RoutedEventArgs e)
+    {
+        FestiveLayer.Stop();
+        HideThought();
+        MenuContent.IsEnabled = false;
+        BindingWarning.Visibility = Visibility.Visible;
+        AcceptBindingWarning.Focus();
+    }
+
+    private void DismissBindingWarning()
+    {
+        BindingWarning.Visibility = Visibility.Collapsed;
+        MenuContent.IsEnabled = true;
+        OpenBindingProfiles.Focus();
+    }
+
+    private void BindingWarning_Click(object sender, RoutedEventArgs e)
+    {
+        DismissBindingWarning();
+        if (sender == AcceptBindingWarning) Navigate_Click(sender, e);
+    }
+
+    private void BindingWarning_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        e.Handled = true;
+        DismissBindingWarning();
+    }
+
+    private int detailParent = 1;
+
     private void Navigate_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is System.Windows.Controls.Button button &&
-            button.Tag != null &&
-            int.TryParse(button.Tag.ToString(), out int index))
+        if (sender is not System.Windows.Controls.Button button) return;
+        int index;
+        if (button.Tag is BindingProfile profile)
         {
-            if (index == MainTabs.SelectedIndex) return;
-            UpdateNavigationSelection(index);
-            MainTabs.SelectedIndex = index;
-            AnimateSelectedPage();
+            index = 8;
+            ProfileTitle.Text = button.Content as string;
+            ProfileIcon.Source = button.CommandParameter as System.Windows.Media.ImageSource;
+            ShowGameProfile(profile);
         }
+        else if (button.Tag is "Back") index = detailParent;
+        else if (!int.TryParse(button.Tag?.ToString(), out index)) return;
+
+        if (index == MainTabs.SelectedIndex) return;
+        if (index is 5 or 6) detailParent = MainTabs.SelectedIndex == 4 ? 4 : 1;
+        UpdateNavigationSelection(index);
+        MainTabs.SelectedIndex = index;
+        AnimateSelectedPage();
     }
 
     private void UpdateNavigationSelection(int selectedIndex)
     {
         int navigationIndex = selectedIndex switch
         {
-            5 or 6 => MainTabs.SelectedIndex == 4 ? 4 : 1,
+            7 or 8 => 4,
+            5 or 6 => detailParent,
             _ => selectedIndex
         };
 
@@ -329,13 +426,12 @@ public partial class MainWindow : Window
         }
         slide.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, PageSlide);
     }
-
     // ЭФФЕКТЫ
 
     private bool IsEffectActive => CurrentWeather != null || catWindow != null || dogWindow != null
         || ratWindow != null || pigeonWindow != null;
 
-    private Window? fadingWeather;
+    private WeatherWindow? fadingWeather;
 
     private void StartWeather(string kind)
     {
@@ -345,6 +441,7 @@ public partial class MainWindow : Window
         double speed = SpeedSlider.Value;
         CurrentWeather = kind switch
         {
+            "Comet" => new CometWindow { Intensity = intensity, SpeedMultiplier = speed, CometStyle = settings.CometStyle },
             "Rain" => new RainWindow { Intensity = intensity, SpeedMultiplier = speed, RainStyle = settings.RainStyle },
             "Leaves" => new LeavesWindow { Intensity = intensity, SpeedMultiplier = speed, LeavesStyle = settings.LeavesStyle },
             "Sakura" => new SakuraWindow { Intensity = intensity, SpeedMultiplier = speed, SakuraStyle = settings.SakuraStyle },
@@ -361,7 +458,7 @@ public partial class MainWindow : Window
         settings.WeatherEnabled = true;
     }
 
-    private Window? DetachWeather()
+    private WeatherWindow? DetachWeather()
     {
         var window = CurrentWeather;
         CurrentWeather = null;
@@ -386,7 +483,7 @@ public partial class MainWindow : Window
             window.Close();
         else
         {
-            if (window is WeatherWindow weather) weather.SetPaused(true);
+            window.SetPaused(true);
             fadingWeather = window;
             var fade = new DoubleAnimation(window.Opacity, 0, TimeSpan.FromMilliseconds(200));
             fade.Completed += (_, _) =>
@@ -407,7 +504,7 @@ public partial class MainWindow : Window
         if (button.IsChecked == true) StartWeather(kind);
         else if (settings.ActiveWeather == kind) StopWeather();
         NotifyMenu(System.Windows.Automation.AutomationProperties.GetName(button) + (button.IsChecked == true ? " · вкл." : " · выкл."));
-        SaveSettings();
+        ScheduleSave();
         UpdateInterface();
     }
 
@@ -430,7 +527,30 @@ public partial class MainWindow : Window
         SetPet(ref catWindow, settings.CatEnabled, () => new PixelCatWindow { LowResourceMode = settings.LowResourceMode });
         SetPet(ref dogWindow, settings.DogEnabled, () => new PetWindow(PetKind.Dog) { LowResourceMode = settings.LowResourceMode });
         SetPet(ref ratWindow, settings.RatEnabled, () => new PetWindow(PetKind.Rat) { LowResourceMode = settings.LowResourceMode });
-        SetPet(ref pigeonWindow, settings.PigeonEnabled, () => new PetWindow(PetKind.Pigeon));
+        SetPet(ref pigeonWindow, settings.PigeonEnabled, () => new PetWindow(PetKind.Pigeon) { LowResourceMode = settings.LowResourceMode });
+        ApplyInteraction();
+    }
+
+    private void ApplyInteraction()
+    {
+        if (catWindow != null) catWindow.InteractionEnabled = settings.PetInteraction;
+        if (dogWindow != null) dogWindow.InteractionEnabled = settings.PetInteraction;
+        if (ratWindow != null) ratWindow.InteractionEnabled = settings.PetInteraction;
+        if (pigeonWindow != null) pigeonWindow.InteractionEnabled = settings.PetInteraction;
+    }
+    private void UpdateInteractionHint() =>
+        InteractionHint.Text = settings.PetInteraction
+            ? "Погладьте или перетащите питомца"
+            : "Клики проходят сквозь питомцев";
+
+    private void Interaction_Changed(object sender, RoutedEventArgs e)
+    {
+        if (loadingSettings) return;
+        settings.PetInteraction = InteractionToggle.IsChecked == true;
+        UpdateInteractionHint();
+        ApplyInteraction();
+        ScheduleSave();
+        NotifyMenu(settings.PetInteraction ? "Питомцы реагируют на мышь" : "Клики проходят сквозь питомцев");
     }
 
     private void ClosePets()
@@ -456,7 +576,7 @@ public partial class MainWindow : Window
         previousEffects = null;
         SyncPets();
         NotifyMenu(System.Windows.Automation.AutomationProperties.GetName(button) + (enabled ? " · вкл." : " · выкл."));
-        SaveSettings();
+        ScheduleSave();
         UpdateInterface();
     }
 
@@ -484,50 +604,46 @@ public partial class MainWindow : Window
         {
             StartWeather(settings.ActiveWeather);
         }
-        SaveSettings();
+        ScheduleSave();
         UpdateInterface();
         NotifyMenu(IsEffectActive ? "Эффекты включены" : "Эффекты выключены");
     }
 
     private void EnableSnow_Click(object sender, RoutedEventArgs e) => ToggleEffects();
-    private void SnowStyle_Click(object sender, RoutedEventArgs e) => ChangeStyle(sender, "Snow", settings.SnowStyle);
-    private void RainStyle_Click(object sender, RoutedEventArgs e) => ChangeStyle(sender, "Rain", settings.RainStyle);
-    private void LeavesStyle_Click(object sender, RoutedEventArgs e) => ChangeStyle(sender, "Leaves", settings.LeavesStyle);
-    private void SakuraStyle_Click(object sender, RoutedEventArgs e) => ChangeStyle(sender, "Sakura", settings.SakuraStyle);
-
-    private void ChangeStyle(object sender, string kind, int previous)
+    private void WeatherStyle_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not System.Windows.Controls.Button button ||
-            !int.TryParse(button.Tag?.ToString(), out int style) || style is < 0 or > 2 || style == previous) return;
+            button.Parent is not System.Windows.Controls.Primitives.UniformGrid { Tag: string kind } group ||
+            !int.TryParse(button.Tag?.ToString(), out int style) || style is < 0 or > 2) return;
 
         switch (kind)
         {
-            case "Snow": settings.SnowStyle = style; break;
-            case "Rain": settings.RainStyle = style; break;
-            case "Leaves": settings.LeavesStyle = style; break;
-            case "Sakura": settings.SakuraStyle = style; break;
+            case "Comet" when settings.CometStyle != style: settings.CometStyle = style; break;
+            case "Snow" when settings.SnowStyle != style: settings.SnowStyle = style; break;
+            case "Rain" when settings.RainStyle != style: settings.RainStyle = style; break;
+            case "Leaves" when settings.LeavesStyle != style: settings.LeavesStyle = style; break;
+            case "Sakura" when settings.SakuraStyle != style: settings.SakuraStyle = style; break;
             default: return;
         }
         if (CurrentWeather != null && settings.ActiveWeather == kind) CurrentWeather.WeatherStyle = style;
-        UpdateStyleChoiceVisuals();
+        UpdateStyleButtons(group, style);
         ScheduleSave();
         NotifyMenu("Стиль эффекта изменён");
     }
 
     private void UpdateStyleChoiceVisuals()
     {
-        SetChoiceButtonVisual(SnowStyle0Button, settings.SnowStyle == 0);
-        SetChoiceButtonVisual(SnowStyle1Button, settings.SnowStyle == 1);
-        SetChoiceButtonVisual(SnowStyle2Button, settings.SnowStyle == 2);
-        SetChoiceButtonVisual(RainStyle0Button, settings.RainStyle == 0);
-        SetChoiceButtonVisual(RainStyle1Button, settings.RainStyle == 1);
-        SetChoiceButtonVisual(RainStyle2Button, settings.RainStyle == 2);
-        SetChoiceButtonVisual(LeavesStyle0Button, settings.LeavesStyle == 0);
-        SetChoiceButtonVisual(LeavesStyle1Button, settings.LeavesStyle == 1);
-        SetChoiceButtonVisual(LeavesStyle2Button, settings.LeavesStyle == 2);
-        SetChoiceButtonVisual(SakuraStyle0Button, settings.SakuraStyle == 0);
-        SetChoiceButtonVisual(SakuraStyle1Button, settings.SakuraStyle == 1);
-        SetChoiceButtonVisual(SakuraStyle2Button, settings.SakuraStyle == 2);
+        UpdateStyleButtons(CometStyles, settings.CometStyle);
+        UpdateStyleButtons(SnowStyles, settings.SnowStyle);
+        UpdateStyleButtons(RainStyles, settings.RainStyle);
+        UpdateStyleButtons(LeavesStyles, settings.LeavesStyle);
+        UpdateStyleButtons(SakuraStyles, settings.SakuraStyle);
+    }
+
+    private void UpdateStyleButtons(System.Windows.Controls.Primitives.UniformGrid group, int selected)
+    {
+        for (int i = 0; i < group.Children.Count; i++)
+            SetChoiceButtonVisual((System.Windows.Controls.Button)group.Children[i], i == selected);
     }
 
     private void SetChoiceButtonVisual(System.Windows.Controls.Button button, bool selected)
@@ -555,7 +671,7 @@ public partial class MainWindow : Window
         {
             bool visibilityChanged = (settings.Intensity == 0) != ((int)e.NewValue == 0);
             settings.Intensity = (int)IntensitySlider.Value;
-            if (visibilityChanged) UpdateStatus();
+            if (visibilityChanged) RefreshFullscreenPause(force: true);
             ScheduleSave();
         }
     }
@@ -587,7 +703,7 @@ public partial class MainWindow : Window
         if (catWindow != null) catWindow.LowResourceMode = settings.LowResourceMode;
         if (dogWindow != null) dogWindow.LowResourceMode = settings.LowResourceMode;
         if (ratWindow != null) ratWindow.LowResourceMode = settings.LowResourceMode;
-
+        if (pigeonWindow != null) pigeonWindow.LowResourceMode = settings.LowResourceMode;
     }
 
     private void PerformanceSetting_Changed(object sender, RoutedEventArgs e)
@@ -605,10 +721,11 @@ public partial class MainWindow : Window
             : (settings.PauseInFullscreen ? "Автопауза включена" : "Автопауза выключена"));
         SaveSettings();
     }
-
     private void RefreshFullscreenPause(bool force = false)
     {
-        bool enabled = !allowExit && settings.PauseInFullscreen && IsEffectActive;
+        bool hasVisibleEffect = (CurrentWeather != null && settings.Intensity > 0) ||
+            catWindow != null || dogWindow != null || ratWindow != null || pigeonWindow != null;
+        bool enabled = !allowExit && settings.PauseInFullscreen && hasVisibleEffect;
         if (enabled && !fullscreenTimer.IsEnabled)
             fullscreenTimer.Start();
         else if (!enabled)
@@ -701,7 +818,12 @@ public partial class MainWindow : Window
         loadingSettings = true;
         IntensitySlider.Value = settings.Intensity;
         SpeedSlider.Value = settings.Speed;
+        InitGameBindings();
+        ApplyAltTab(settings.BlockAltTab);
+        InteractionToggle.IsChecked = settings.PetInteraction;
+        UpdateInteractionHint();
         LowResourceCheckBox.IsChecked = settings.LowResourceMode;
+        UpdateStyleChoiceVisuals();
         PauseInFullscreenCheckBox.IsChecked = settings.PauseInFullscreen;
         CursorChoice.SelectedIndex = settings.PawCursor ? 1 : 0;
         bool cursorRestored = ApplyCursorPreference();
@@ -714,7 +836,6 @@ public partial class MainWindow : Window
 
         UpdateShortcut();
         SetAutoStart(false);
-        UpdateStyleChoiceVisuals();
         UpdateInterface();
         if (!cursorRestored) NotifyMenu("Не удалось восстановить курсор");
         else if (!settings.AutoStart) NotifyMenu("Настройки сброшены");
@@ -735,6 +856,7 @@ public partial class MainWindow : Window
         updatingToggleStates = true;
         try
         {
+            CometToggleButton.IsChecked = CurrentWeather is CometWindow;
             if (SnowToggleButton != null)
                 SnowToggleButton.IsChecked = snowEnabled;
             if (RainToggleButton != null)
@@ -762,6 +884,7 @@ public partial class MainWindow : Window
     {
         string weather = CurrentWeather switch
         {
+            CometWindow => "Падающие звёзды",
             SnowWindow => "Снег",
             RainWindow => "Дождь",
             LeavesWindow => "Осенние листья",
@@ -844,7 +967,7 @@ public partial class MainWindow : Window
                         "pack://application:,,,/Assets/DesktopSeasons.ico"));
 
             if (resource == null)
-                return System.Drawing.SystemIcons.Application;
+                return (Icon)System.Drawing.SystemIcons.Application.Clone();
 
             using var stream = resource.Stream;
             using var memory = new MemoryStream();
@@ -856,12 +979,13 @@ public partial class MainWindow : Window
         }
         catch
         {
-            return System.Drawing.SystemIcons.Application;
+            return (Icon)System.Drawing.SystemIcons.Application.Clone();
         }
     }
 
-    private void ShowMainWindow()
+    internal void ShowMainWindow()
     {
+        if (allowExit) return;
         Show();
 
         ShowInTaskbar = true;
@@ -879,7 +1003,10 @@ public partial class MainWindow : Window
             using RegistryKey? key =
                 Registry.CurrentUser.OpenSubKey(RunRegistryPath);
 
-            return key?.GetValue(AppRegistryName) != null;
+            // A previous portable copy can still own the startup entry.
+            return Environment.ProcessPath is { } path &&
+                key?.GetValue(AppRegistryName) is string command &&
+                string.Equals(command.Trim().Trim('"'), path, StringComparison.OrdinalIgnoreCase);
         }
         catch
         {
@@ -961,23 +1088,30 @@ public partial class MainWindow : Window
 
     private void ExitApplication()
     {
+        if (allowExit) return;
         allowExit = true;
-        fullscreenTimer.Stop();
-        if (saveTimer.IsEnabled) SaveSettings();
-
         CloseWeather();
         ClosePets();
         previousEffects = null;
-
-        if (trayIcon != null)
-        {
-            trayIcon.Visible = false;
-            trayIcon.ContextMenuStrip?.Dispose();
-            trayIcon.Dispose();
-            trayIcon = null;
-        }
-
+        ReleaseMenuResources();
         System.Windows.Application.Current.Shutdown();
+    }
+
+    private void ReleaseMenuResources()
+    {
+        gameRunner.Dispose();
+        altTabBlocker.Dispose();
+        fullscreenTimer.Stop();
+        if (saveTimer.IsEnabled) SaveSettings();
+        if (trayIcon == null) return;
+
+        var icon = trayIcon.Icon;
+        trayIcon.Visible = false;
+        trayIcon.ContextMenuStrip?.Dispose();
+        trayIcon.Dispose();
+        icon?.Dispose();
+        trayIcon = null;
+        trayToggleItem = trayAutoStartItem = null;
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -997,9 +1131,10 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        fullscreenTimer.Stop();
+        allowExit = true;
+        ReleaseMenuResources();
         ReleaseShortcut();
-        shortcutSource?.RemoveHook(ShortcutMessage);
+        if (shortcutSource is { IsDisposed: false }) shortcutSource.RemoveHook(ShortcutMessage);
         systemCursor.Dispose();
         base.OnClosed(e);
     }

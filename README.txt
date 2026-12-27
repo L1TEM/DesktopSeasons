@@ -7,7 +7,14 @@ Run the Windows x64 release:
   The self-contained package includes the .NET runtime.
   Closing the menu leaves Wseasons running. Use the tray menu to exit.
 
-Build with the .NET 8 SDK on Windows:
+The five weather effects use Direct3D 11 on compatible x64 devices.
+Keep Wseasons.Graphics.dll next to the executable. If hardware acceleration
+is unavailable the overlays fall back to WPF. See Gpu/README.md for details.
+Click or drag a pet to interact with it. You can turn interaction off.
+Launching a second copy brings the existing menu back.
+
+Build on Windows with .NET 8 SDK, MSVC x64 and Windows SDK (fxc):
+  For a WPF-only build without C++ tools, append -p:BuildWeatherGpu=false.
   dotnet build -c Release
   dotnet publish -c Release -r win-x64 --self-contained true
 
